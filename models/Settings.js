@@ -14,7 +14,8 @@ const settingsSchema = new mongoose.Schema({
         games: {
             genshin: { type: Boolean, default: true },
             hkrpg: { type: Boolean, default: true },
-            nap: { type: Boolean, default: true }
+            nap: { type: Boolean, default: true },
+            hyg: { type: Boolean, default: false }
         }
     },
     // Add channel status tracking

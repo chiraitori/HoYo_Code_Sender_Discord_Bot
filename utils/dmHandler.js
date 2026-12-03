@@ -45,6 +45,7 @@ async function getDMErrorMessage(interaction, commandName) {
 
 const GUILD_ONLY_COMMANDS = [
     'setup',
+    'setupgame',
     'demoautosend',
     'toggleautosend',
     'favgames',

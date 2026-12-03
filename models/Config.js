@@ -5,12 +5,14 @@ const configSchema = new mongoose.Schema({
     genshinRole: { type: String },
     hsrRole: { type: String },
     zzzRole: { type: String },
+    planetRole: { type: String },
     channel: { type: String },
     livestreamChannel: { type: String }, // Optional: separate channel for livestream codes
     forumThreads: {
         genshin: { type: String }, // Genshin Impact forum thread ID
         hsr: { type: String },     // Honkai: Star Rail forum thread ID
-        zzz: { type: String }      // Zenless Zone Zero forum thread ID
+        zzz: { type: String },     // Zenless Zone Zero forum thread ID
+        planet: { type: String }   // Petit Planet forum thread ID
     },
     // Notification tracking to prevent spam
     notifications: {

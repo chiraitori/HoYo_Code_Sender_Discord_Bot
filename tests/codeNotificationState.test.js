@@ -400,3 +400,30 @@ test('inspectShardChannelPermissions flags deleted text channels on owning shard
     { channelId: 'deleted-channel-1', reason: 'missing_channel' }
   ]);
 });
+
+test('Petit Planet regular code delivery targets planetRole, planet thread, and in-game embed', async () => {
+  const targets = getCodeDeliveryTargets({
+    guildId: 'guild-p',
+    channel: 'channel-p',
+    planetRole: 'role-planet',
+    forumThreads: { planet: 'thread-planet' }
+  }, {
+    autoSendOptions: { channel: true, threads: true }
+  }, 'hyg', 'bot-a');
+
+  assert.deepStrictEqual(
+    targets.map(target => target.id),
+    ['bot-a:channel:channel-p', 'bot-a:thread:thread-planet']
+  );
+  assert.deepStrictEqual(targets.map(target => target.roleId), ['role-planet', 'role-planet']);
+
+  const { embed } = await buildEmbedForGameAndLang('hyg', 'vi', [
+    { code: 'PTPL1204', rewards: 'Curio Sea Whistle ×10' }
+  ]);
+  const json = embed.toJSON();
+  assert.ok(json.title.includes('<:pp:1577218067455287440>'));
+  assert.ok(json.title.includes('Petit Planet'));
+  assert.ok(json.description.includes('**PTPL1204**'));
+  assert.ok(json.description.includes('Đổi trong game'));
+  assert.ok(json.description.includes('Còi Biển Kỳ Vật ×10'));
+});

@@ -30,3 +30,25 @@ test('livestream rewards use vertical fields and the centralized footer', async 
     'Support: github.com/sponsors/chiraitori | chiraitori.dev'
   );
 });
+
+test('Petit Planet livestream embed shows custom emoji and in-game redeem guidance', async () => {
+  const embed = await buildCodesEmbed('hyg', {
+    version: '1.0',
+    bannerUrl: null,
+    codes: [{
+      code: 'PTPL1204',
+      title: 'Curio Sea Whistle ×10',
+      expireAt: 0
+    }]
+  }, null, {
+    fetchEventsBanner: async () => null
+  });
+  const data = embed.toJSON();
+
+  assert.match(data.title, /<:pp:1577218067455287440>/);
+  assert.match(data.title, /Petit Planet/);
+  assert.match(data.fields[0].value, /`PTPL1204`/);
+  assert.match(data.fields[0].value, /Settings → Account → Redemption Code/);
+  assert.match(data.fields[0].value, /Curio Sea Whistle ×10/);
+  assert.match(data.fields[1].value, /https:\/\/planet\.hoyoverse\.com\//);
+});

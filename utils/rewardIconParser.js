@@ -49,6 +49,9 @@ const ZZZ_ICON_MAP = {
     '86e1f7a5ff283d527bbc019475847174': { en: 'W-Engine Battery', vi: 'Pin W-Engine', ja: 'Wエンジンバッテリー' },
 };
 
+// Common Petit Planet items (populate icon hashes as HoYoLAB exchange bonuses appear)
+const HYG_ICON_MAP = {};
+
 // Common Genshin - with i18n
 const GENSHIN_ICON_MAP_I18N = {
     '150a941de99e21fc96dce97cde2dae22': { en: 'Primogem', vi: 'Nguyên Thạch', ja: '原石' },
@@ -117,7 +120,8 @@ function parseIconBonuses(iconBonuses, game = 'genshin', lang = 'en') {
     // Use i18n icon map if available
     const iconMap = game === 'genshin' ? GENSHIN_ICON_MAP_I18N :
         game === 'hkrpg' ? HSR_ICON_MAP :
-            ZZZ_ICON_MAP;
+            game === 'hyg' ? HYG_ICON_MAP :
+                ZZZ_ICON_MAP;
 
     const rewards = [];
 
@@ -142,6 +146,7 @@ module.exports = {
     GENSHIN_ICON_MAP_I18N,
     HSR_ICON_MAP,
     ZZZ_ICON_MAP,
+    HYG_ICON_MAP,
     getIconHash,
     getItemName,
     parseIconBonuses

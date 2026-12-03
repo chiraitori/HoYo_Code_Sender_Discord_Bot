@@ -17,7 +17,8 @@ const {
 const GAME_IDS = {
     'genshin': '2',
     'hkrpg': '6',
-    'nap': '8'
+    'nap': '8',
+    'hyg': '10'
 };
 
 // State names for display

@@ -15,7 +15,8 @@ const {
 const OFFICIAL_ACCOUNTS = {
     genshin: '1015537',
     hkrpg: '172534910',   // Honkai: Star Rail
-    nap: '219270333'      // Zenless Zone Zero
+    nap: '219270333',     // Zenless Zone Zero
+    hyg: '471710364'      // Petit Planet
 };
 
 // Check interval: 10 minutes

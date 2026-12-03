@@ -1,22 +1,35 @@
 'use strict';
 
-const GAME_EMOJIS = Object.freeze({
-    genshin: '<:genshin:1368073403231375430>',
-    hkrpg: '<:hsr:1368073099756703794>',
-    nap: '<:zzz:1368073452174704763>'
-});
+const { defaultGameCatalog } = require('./games');
 
-function formatGameTitle(game, title, { stripLeadingTv = false } = {}) {
-    const fallbackEmoji = '\u{1F3AE}';
-    const gameEmoji = GAME_EMOJIS[game] || fallbackEmoji;
-    const normalizedTitle = stripLeadingTv
-        ? String(title || '').replace(/^\u{1F4FA}\uFE0F?\s*/u, '')
-        : String(title || '');
+const GAME_EMOJIS = defaultGameCatalog.getEmojiMap();
 
-    return `${gameEmoji} ${normalizedTitle}`.trim();
+class GameTitleFormatter {
+    constructor(gameCatalog = defaultGameCatalog, fallbackEmoji = '\u{1F3AE}') {
+        this.gameCatalog = gameCatalog;
+        this.fallbackEmoji = fallbackEmoji;
+    }
+
+    format(game, title, { stripLeadingTv = false } = {}) {
+        const profile = this.gameCatalog.get(game);
+        const gameEmoji = profile?.emoji || this.fallbackEmoji;
+        const normalizedTitle = stripLeadingTv
+            ? String(title || '').replace(/^\u{1F4FA}\uFE0F?\s*/u, '')
+            : String(title || '');
+
+        return `${gameEmoji} ${normalizedTitle}`.trim();
+    }
+}
+
+const defaultTitleFormatter = new GameTitleFormatter();
+
+function formatGameTitle(game, title, options = {}) {
+    return defaultTitleFormatter.format(game, title, options);
 }
 
 module.exports = {
     GAME_EMOJIS,
+    GameTitleFormatter,
+    defaultTitleFormatter,
     formatGameTitle
 };

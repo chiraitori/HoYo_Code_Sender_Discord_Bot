@@ -1,6 +1,6 @@
 const { isTrackingPastDistributionWindow, getActiveLivestreamCodes } = require('./livestreamWindow');
 
-const EXPECTED_LIVE_CODES = { genshin: 3, hkrpg: 3, nap: 1 };
+const EXPECTED_LIVE_CODES = { genshin: 3, hkrpg: 3, nap: 1, hyg: 1 };
 
 function getExpectedLivestreamCodeCount(game) {
     return EXPECTED_LIVE_CODES[game] || 3;

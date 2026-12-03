@@ -1,78 +1,74 @@
+'use strict';
+
 const crypto = require('crypto');
 const { Routes, ShardClientUtil } = require('discord.js');
 const { waitForShardsReady } = require('./clusterGuilds');
 
 const DISCORD_NONCE_MAX_LENGTH = 25;
 
-function createMessageNonce(dedupeKey = null) {
-    if (typeof dedupeKey === 'string' && dedupeKey.trim().length > 0) {
+/**
+ * Handles idempotent cross-shard and REST Discord message delivery with nonce deduplication.
+ */
+class DiscordMessageDispatcher {
+    constructor({ waitForReady = waitForShardsReady } = {}) {
+        this.waitForReady = waitForReady;
+    }
+
+    createMessageNonce(dedupeKey = null) {
+        if (typeof dedupeKey === 'string' && dedupeKey.trim().length > 0) {
+            return crypto
+                .createHash('sha256')
+                .update(dedupeKey.trim())
+                .digest('hex')
+                .slice(0, DISCORD_NONCE_MAX_LENGTH);
+        }
+
         return crypto
-            .createHash('sha256')
-            .update(dedupeKey.trim())
-            .digest('hex')
+            .randomBytes(12)
+            .toString('hex')
             .slice(0, DISCORD_NONCE_MAX_LENGTH);
     }
 
-    return crypto
-        .randomBytes(12)
-        .toString('hex')
-        .slice(0, DISCORD_NONCE_MAX_LENGTH);
-}
+    resolveMessageNonce(payload, options = {}) {
+        const rawNonce = options.nonce ?? payload?.nonce;
+        if (typeof rawNonce === 'string' && rawNonce.trim().length > 0) {
+            return rawNonce.trim().slice(0, DISCORD_NONCE_MAX_LENGTH);
+        }
+        if (Number.isInteger(rawNonce)) {
+            return String(rawNonce).slice(0, DISCORD_NONCE_MAX_LENGTH);
+        }
 
-function resolveMessageNonce(payload, options = {}) {
-    const rawNonce = options.nonce ?? payload?.nonce;
-    if (typeof rawNonce === 'string' && rawNonce.trim().length > 0) {
-        return rawNonce.trim().slice(0, DISCORD_NONCE_MAX_LENGTH);
-    }
-    if (Number.isInteger(rawNonce)) {
-        return String(rawNonce).slice(0, DISCORD_NONCE_MAX_LENGTH);
+        return this.createMessageNonce(options.dedupeKey || null);
     }
 
-    return createMessageNonce(options.dedupeKey || null);
-}
-
-function serializeAllowedMentions(allowedMentions = {}) {
-    return {
-        parse: [],
-        roles: allowedMentions.roles || [],
-        users: allowedMentions.users || [],
-        replied_user: false
-    };
-}
-
-function serializeMessagePayload(payload, nonce = null) {
-    const serialized = {
-        content: payload.content || '',
-        embeds: (payload.embeds || []).map(embed =>
-            typeof embed.toJSON === 'function' ? embed.toJSON() : embed
-        ),
-        allowedMentions: payload.allowedMentions || { roles: [], users: [] }
-    };
-
-    if (nonce) {
-        serialized.nonce = nonce;
-        serialized.enforceNonce = true;
+    serializeAllowedMentions(allowedMentions = {}) {
+        return {
+            parse: [],
+            roles: allowedMentions.roles || [],
+            users: allowedMentions.users || [],
+            replied_user: false
+        };
     }
 
-    return serialized;
-}
+    serializeMessagePayload(payload, nonce = null) {
+        const serialized = {
+            content: payload.content || '',
+            embeds: (payload.embeds || []).map(embed =>
+                (typeof embed.toJSON === 'function' ? embed.toJSON() : embed)
+            ),
+            allowedMentions: payload.allowedMentions || { roles: [], users: [] }
+        };
 
-async function sendChannelMessage(client, channelId, payload, options = {}) {
-    const nonce = resolveMessageNonce(payload, options);
-    const cachedChannel = client.channels?.cache?.get(channelId);
-    if (cachedChannel && typeof cachedChannel.send === 'function') {
-        const message = await cachedChannel.send({
-            ...payload,
-            nonce,
-            enforceNonce: true
-        });
-        return options.returnMessageId ? message.id : true;
+        if (nonce) {
+            serialized.nonce = nonce;
+            serialized.enforceNonce = true;
+        }
+
+        return serialized;
     }
 
-    if (!options.preferRest && client.shard?.broadcastEval) {
-        // Wait for shard readiness BEFORE invoking a write eval, and NEVER retry
-        // the write broadcastEval itself to avoid duplicate sends if another shard flaps.
-        await waitForShardsReady(client);
+    async sendViaOwningShard(client, channelId, payload, nonce, options) {
+        await this.waitForReady(client);
 
         const shardCount = Number(client.shard.count);
         let targetShard;
@@ -88,7 +84,7 @@ async function sendChannelMessage(client, channelId, payload, options = {}) {
         const evalOptions = {
             context: {
                 channelId,
-                payload: serializeMessagePayload(payload, nonce)
+                payload: this.serializeMessagePayload(payload, nonce)
             },
             ...(targetShard !== undefined ? { shard: targetShard } : {})
         };
@@ -99,13 +95,8 @@ async function sendChannelMessage(client, channelId, payload, options = {}) {
                 if (!channel) {
                     return { handled: false, sent: false };
                 }
-
                 if (typeof channel.send !== 'function') {
-                    return {
-                        handled: true,
-                        sent: false,
-                        error: 'Channel is not sendable'
-                    };
+                    return { handled: true, sent: false, error: 'Channel is not sendable' };
                 }
 
                 try {
@@ -126,7 +117,7 @@ async function sendChannelMessage(client, channelId, payload, options = {}) {
         const shardResults = Array.isArray(rawResults) ? rawResults : [rawResults];
         const owningShardResult = shardResults.find(result => result?.handled);
         if (owningShardResult?.sent) {
-            return options.returnMessageId ? owningShardResult.messageId : true;
+            return { handled: true, result: options.returnMessageId ? owningShardResult.messageId : true };
         }
         if (owningShardResult) {
             const error = new Error(
@@ -137,34 +128,62 @@ async function sendChannelMessage(client, channelId, payload, options = {}) {
             }
             throw error;
         }
+        return { handled: false, result: null };
     }
 
-    const serialized = serializeMessagePayload(payload, nonce);
-    const message = await client.rest.post(Routes.channelMessages(channelId), {
-        body: {
-            content: serialized.content,
-            embeds: serialized.embeds,
-            allowed_mentions: serializeAllowedMentions(payload.allowedMentions),
-            nonce,
-            enforce_nonce: true
+    async sendChannelMessage(client, channelId, payload, options = {}) {
+        const nonce = this.resolveMessageNonce(payload, options);
+        const cachedChannel = client.channels?.cache?.get(channelId);
+        if (cachedChannel && typeof cachedChannel.send === 'function') {
+            const message = await cachedChannel.send({
+                ...payload,
+                nonce,
+                enforceNonce: true
+            });
+            return options.returnMessageId ? message.id : true;
         }
-    });
-    return options.returnMessageId ? message.id : true;
+
+        if (!options.preferRest && client.shard?.broadcastEval) {
+            const shardDelivery = await this.sendViaOwningShard(client, channelId, payload, nonce, options);
+            if (shardDelivery.handled) {
+                return shardDelivery.result;
+            }
+        }
+
+        const serialized = this.serializeMessagePayload(payload, nonce);
+        const message = await client.rest.post(Routes.channelMessages(channelId), {
+            body: {
+                content: serialized.content,
+                embeds: serialized.embeds,
+                allowed_mentions: this.serializeAllowedMentions(payload.allowedMentions),
+                nonce,
+                enforce_nonce: true
+            }
+        });
+        return options.returnMessageId ? message.id : true;
+    }
+
+    async editChannelMessage(client, channelId, messageId, payload) {
+        await client.rest.patch(Routes.channelMessage(channelId, messageId), {
+            body: {
+                embeds: this.serializeMessagePayload(payload).embeds,
+                allowed_mentions: { parse: [], roles: [], users: [], replied_user: false }
+            }
+        });
+        return true;
+    }
 }
 
-async function editChannelMessage(client, channelId, messageId, payload) {
-    await client.rest.patch(Routes.channelMessage(channelId, messageId), {
-        body: {
-            embeds: serializeMessagePayload(payload).embeds,
-            allowed_mentions: { parse: [], roles: [], users: [], replied_user: false }
-        }
-    });
-    return true;
-}
+const defaultMessageDispatcher = new DiscordMessageDispatcher();
 
 module.exports = {
-    createMessageNonce,
-    sendChannelMessage,
-    editChannelMessage,
-    serializeMessagePayload
+    DiscordMessageDispatcher,
+    defaultMessageDispatcher,
+    createMessageNonce: (dedupeKey) => defaultMessageDispatcher.createMessageNonce(dedupeKey),
+    sendChannelMessage: (client, channelId, payload, options) =>
+        defaultMessageDispatcher.sendChannelMessage(client, channelId, payload, options),
+    editChannelMessage: (client, channelId, messageId, payload) =>
+        defaultMessageDispatcher.editChannelMessage(client, channelId, messageId, payload),
+    serializeMessagePayload: (payload, nonce) =>
+        defaultMessageDispatcher.serializeMessagePayload(payload, nonce)
 };

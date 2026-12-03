@@ -7,8 +7,16 @@ test('uses the same custom game emojis as regular code notifications', () => {
   assert.deepStrictEqual(GAME_EMOJIS, {
     genshin: '<:genshin:1368073403231375430>',
     hkrpg: '<:hsr:1368073099756703794>',
-    nap: '<:zzz:1368073452174704763>'
+    nap: '<:zzz:1368073452174704763>',
+    hyg: '<:pp:1577218067455287440>'
   });
+});
+
+test('formats Petit Planet titles with the custom emoji', () => {
+  assert.strictEqual(
+    formatGameTitle('hyg', 'Petit Planet Livestream Codes'),
+    '<:pp:1577218067455287440> Petit Planet Livestream Codes'
+  );
 });
 
 test('formats livestream code titles with the game emoji', () => {

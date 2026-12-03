@@ -1,68 +1,42 @@
-const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+'use strict';
+
+const { SlashCommandBuilder } = require('discord.js');
+const { BaseCommand } = require('../utils/commands/BaseCommand');
+const { GuildConfigStore } = require('../utils/commands/GuildConfigStore');
 const Language = require('../models/Language');
 const languageManager = require('../utils/language');
-const { hasAdminPermission } = require('../utils/permissions');
-const { handleDMRestriction } = require('../utils/dmHandler');
 
-module.exports = {
-    data: new SlashCommandBuilder()
-        .setName('setlang')
-        .setDescription('Set the bot language for this server')
-        .addStringOption(option =>
-            option.setName('language')
-                .setDescription('Select language')
-                .setRequired(true)
-                .addChoices(
-                    { name: 'English', value: 'en' },
-                    { name: 'Japanese', value: 'jp' },
-                    { name: 'Vietnamese', value: 'vi' }
-                )),
-
-    async execute(interaction) {
-        try {
-            if (await handleDMRestriction(interaction, 'setlang')) {
-                return;
-            }
-
-            if (!hasAdminPermission(interaction)) {
-                const noPermMessage = await languageManager.getString(
-                    'commands.setlang.noPermission',
-                    interaction.guildId
-                );
-                return interaction.reply({ content: noPermMessage, flags: MessageFlags.Ephemeral });
-            }
-
-            await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-
-            const newLang = interaction.options.getString('language');
-            await Language.findOneAndUpdate(
-                { guildId: interaction.guildId },
-                { language: newLang },
-                { upsert: true }
-            );
-
-            languageManager.clearGuildCache(interaction.guildId);
-
-            const successMessage = await languageManager.getString(
-                'commands.setlang.success',
-                interaction.guildId,
-                { language: newLang.toUpperCase() }
-            );
-
-            await interaction.editReply({ content: successMessage });
-
-        } catch (error) {
-            console.error('Error setting language:', error);
-            const errorMessage = await languageManager.getString(
-                'commands.setlang.error',
-                interaction.guildId
-            );
-
-            if (interaction.deferred || interaction.replied) {
-                await interaction.editReply({ content: errorMessage });
-            } else {
-                await interaction.reply({ content: errorMessage, flags: MessageFlags.Ephemeral });
-            }
-        }
+class SetLangCommand extends BaseCommand {
+    constructor({ configStore = new GuildConfigStore({ LanguageModel: Language, languageManager }) } = {}) {
+        super({
+            data: new SlashCommandBuilder()
+                .setName('setlang')
+                .setDescription('Set the bot language for this server')
+                .addStringOption(option =>
+                    option.setName('language')
+                        .setDescription('Select language')
+                        .setRequired(true)
+                        .addChoices(
+                            { name: 'English', value: 'en' },
+                            { name: 'Japanese', value: 'jp' },
+                            { name: 'Vietnamese', value: 'vi' }
+                        )),
+            guildOnly: true,
+            adminOnly: true,
+            deferEphemeral: true,
+            errorKey: 'commands.setlang.error'
+        });
+        this.configStore = configStore;
     }
-};
+
+    async run(ctx) {
+        const newLang = ctx.interaction.options.getString('language');
+        await this.configStore.setLanguage(ctx.guildId, newLang);
+
+        const successMessage = await ctx.t('commands.setlang.success', { language: newLang.toUpperCase() });
+        await ctx.interaction.editReply({ content: successMessage });
+    }
+}
+
+module.exports = new SetLangCommand();
+module.exports.SetLangCommand = SetLangCommand;

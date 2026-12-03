@@ -120,3 +120,37 @@ test('restores game forum threads when no main channel evidence remains', () => 
     zzzRole: 'zzz-role'
   });
 });
+
+test('recognizes Petit Planet notifications and restores planetRole and forum thread', () => {
+  const evidence = getCodeNotificationEvidence(message({
+    content: '<@&444> New Petit Planet Codes!',
+    embeds: [{
+      title: 'New Petit Planet Codes!',
+      description: '**PTPL1204**\nIn-game: Settings → Account → Redemption Code'
+    }],
+    mentions: { roles: new Map([['444', { id: '444' }]]) }
+  }), 'bot');
+
+  assert.deepStrictEqual(evidence, {
+    game: 'hyg',
+    type: 'regular',
+    roleId: '444',
+    createdTimestamp: 100
+  });
+
+  const config = buildRecoveredConfig('guild', [{
+    channelId: 'planet-thread',
+    isThread: true,
+    regularCount: 1,
+    livestreamCount: 0,
+    latestMessageAt: 100,
+    games: ['hyg'],
+    evidence: [evidence]
+  }]);
+
+  assert.deepStrictEqual(config, {
+    guildId: 'guild',
+    forumThreads: { planet: 'planet-thread' },
+    planetRole: '444'
+  });
+});

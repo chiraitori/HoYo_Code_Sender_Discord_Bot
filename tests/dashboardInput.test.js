@@ -78,8 +78,30 @@ test('validates optional test game payload', () => {
   assert.deepStrictEqual(getValidatedTestPayload(undefined), { game: null });
   assert.deepStrictEqual(getValidatedTestPayload({}), { game: null });
   assert.deepStrictEqual(getValidatedTestPayload({ game: 'zzz' }), { game: 'zzz' });
+  assert.deepStrictEqual(getValidatedTestPayload({ game: 'planet' }), { game: 'planet' });
   assert.strictEqual(getValidatedTestPayload({ game: 'invalid' }), null);
   assert.strictEqual(getValidatedTestPayload([]), null);
+});
+
+test('validates Petit Planet config, forumThreads, settings, and post-code payloads', () => {
+  assert.deepStrictEqual(
+    getValidatedConfigPatch({
+      planetRole: '123456789012345678',
+      forumThreads: { planet: '223456789012345678' }
+    }),
+    {
+      planetRole: '123456789012345678',
+      forumThreads: { planet: '223456789012345678' }
+    }
+  );
+  assert.deepStrictEqual(
+    getValidatedSettingsPatch({ favoriteGames: { games: { hyg: true } } }),
+    { 'favoriteGames.games.hyg': true }
+  );
+  assert.deepStrictEqual(
+    getValidatedPostCodePayload({ game: 'planet', codes: ['ptpl1204'] }),
+    { game: 'planet', codes: ['PTPL1204'], message: '', mentionRole: true, target: 'auto' }
+  );
 });
 
 test('validates manual post-code payload constraints and sanitization', () => {

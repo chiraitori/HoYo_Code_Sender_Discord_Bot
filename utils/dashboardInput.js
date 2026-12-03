@@ -20,7 +20,7 @@ function isRecord(value) {
 function getValidatedConfigPatch(body) {
     if (!isRecord(body)) return null;
     const patch = {};
-    for (const field of ['genshinRole', 'hsrRole', 'zzzRole', 'channel', 'livestreamChannel']) {
+    for (const field of ['genshinRole', 'hsrRole', 'zzzRole', 'planetRole', 'channel', 'livestreamChannel']) {
         if (!Object.hasOwn(body, field)) continue;
         const value = body[field];
         if (value === null || value === '') patch[field] = null;
@@ -30,7 +30,7 @@ function getValidatedConfigPatch(body) {
     if (Object.hasOwn(body, 'forumThreads')) {
         if (!isRecord(body.forumThreads)) return null;
         const threadPatch = {};
-        for (const game of ['genshin', 'hsr', 'zzz']) {
+        for (const game of ['genshin', 'hsr', 'zzz', 'planet']) {
             if (!Object.hasOwn(body.forumThreads, game)) continue;
             const value = body.forumThreads[game];
             if (value === null || value === '') threadPatch[game] = null;
@@ -84,7 +84,7 @@ function getValidatedSettingsPatch(body) {
         }
         if (Object.hasOwn(favorites, 'games')) {
             if (!isRecord(favorites.games)) return null;
-            for (const game of ['genshin', 'hkrpg', 'nap']) {
+            for (const game of ['genshin', 'hkrpg', 'nap', 'hyg']) {
                 if (!Object.hasOwn(favorites.games, game)) continue;
                 if (typeof favorites.games[game] !== 'boolean') return null;
                 patch[`favoriteGames.games.${game}`] = favorites.games[game];
@@ -100,7 +100,7 @@ function getValidatedTestPayload(body) {
     if (!Object.hasOwn(body, 'game') || body.game === null || body.game === '') {
         return { game: null };
     }
-    if (body.game === 'genshin' || body.game === 'hsr' || body.game === 'zzz') {
+    if (body.game === 'genshin' || body.game === 'hsr' || body.game === 'zzz' || body.game === 'planet') {
         return { game: body.game };
     }
     return null;
@@ -109,7 +109,7 @@ function getValidatedTestPayload(body) {
 function getValidatedPostCodePayload(body) {
     if (!isRecord(body)) return null;
     const game = body.game;
-    if (game !== 'genshin' && game !== 'hsr' && game !== 'zzz') return null;
+    if (game !== 'genshin' && game !== 'hsr' && game !== 'zzz' && game !== 'planet') return null;
 
     if (!Array.isArray(body.codes) || body.codes.length === 0 || body.codes.length > 3) {
         return null;

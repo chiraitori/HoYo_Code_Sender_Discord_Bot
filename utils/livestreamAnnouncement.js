@@ -18,7 +18,8 @@ const { formatGameTitle } = require('./gameEmojis');
 const GAME_NAMES = {
     'genshin': 'Genshin Impact',
     'hkrpg': 'Honkai: Star Rail',
-    'nap': 'Zenless Zone Zero'
+    'nap': 'Zenless Zone Zero',
+    'hyg': 'Petit Planet'
 };
 
 const ANNOUNCEMENT_CLAIM_TTL_MS = 5 * 60 * 1000;

@@ -2,7 +2,8 @@ module.exports = {
     games: {
         genshin: 'Genshin Impact',
         hkrpg: 'Honkai: Star Rail',
-        nap: 'Zenless Zone Zero'
+        nap: 'Zenless Zone Zero',
+        hyg: 'Petit Planet'
     },
     common: {
         enabled: 'BẬT',
@@ -12,7 +13,7 @@ module.exports = {
     },
     welcome: {
         title: 'Cảm ơn bạn đã thêm HoYo Code Sender',
-        description: 'HoYo Code Sender tự động gửi giftcode mới của Genshin Impact, Honkai: Star Rail và Zenless Zone Zero vào máy chủ của bạn.',
+        description: 'HoYo Code Sender tự động gửi giftcode mới của Genshin Impact, Honkai: Star Rail, Zenless Zone Zero và Petit Planet vào máy chủ của bạn.',
         setupHeader: '🔧 Thiết lập nhanh',
         setupSteps:
             '1. Chạy `/setup` để chọn kênh thông báo và role ping cho từng game.\n' +
@@ -40,6 +41,7 @@ module.exports = {
             reward: 'Phần thưởng: {reward}',
             status: 'Trạng thái: {status}',
             redeemButton: 'Nhấn để nhận',
+            redeemInGame: 'Đổi trong game: Cài đặt → Tài khoản → Mã đổi thưởng',
             redeemHeader: 'Đổi code tại đây',
             error: {
                 fetch: 'Không thể tải danh sách code lúc này. Vui lòng thử lại sau.',
@@ -56,6 +58,7 @@ module.exports = {
             genshinRole: 'Role nhận thông báo Genshin Impact',
             hsrRole: 'Role nhận thông báo Honkai: Star Rail',
             zzzRole: 'Role nhận thông báo Zenless Zone Zero',
+            planetRole: 'Role nhận thông báo Petit Planet',
             forumThreadHeader: '🧵 Chủ đề Forum (Thread)',
             forumThreadSuccess: '✅ Code cũng sẽ được đăng vào thread này.',
             forumThreadWarning: '⚠️ Thread đã chọn không hợp lệ hoặc bot thiếu quyền gửi tin nhắn nên đã được bỏ qua.',
@@ -101,7 +104,7 @@ module.exports = {
         postcode: {
             modalTitle: 'Đăng giftcode thủ công',
             inputLabels: {
-                games: 'Game (genshin / hsr / zzz)',
+                games: 'Game (genshin / hsr / zzz / planet)',
                 code1: 'Code 1 (Bắt buộc)',
                 code2: 'Code 2 (Tùy chọn)',
                 code3: 'Code 3 (Tùy chọn)',
@@ -116,7 +119,7 @@ module.exports = {
             messageLabel: 'Ghi chú',
             redeemButton: 'Nhấn để nhận',
             postcodeButton: 'Nhấn để nhận',
-            invalidGame: 'Game không hợp lệ. Vui lòng nhập `genshin`, `hsr` hoặc `zzz`.',
+            invalidGame: 'Game không hợp lệ. Vui lòng nhập `genshin`, `hsr`, `zzz` hoặc `planet`.',
             noCode: 'Vui lòng nhập ít nhất một mã code.'
         },
         toggleautosend: {
@@ -147,11 +150,12 @@ module.exports = {
         },
         help: {
             title: 'Hướng dẫn HoYo Code Sender',
-            description: 'Tự động gửi giftcode mới của Genshin Impact, Honkai: Star Rail và Zenless Zone Zero tới máy chủ Discord của bạn.',
+            description: 'Tự động gửi giftcode mới của Genshin Impact, Honkai: Star Rail, Zenless Zone Zero và Petit Planet tới máy chủ Discord của bạn.',
             setupHeader: '📌 Thiết lập cơ bản',
             setupSteps:
                 '1. Chạy `/setup` để chọn kênh thông báo chính, role ping từng game và bật tự động gửi.\n' +
                 '2. Tùy chỉnh thêm khi cần:\n' +
+                '   • `/setupgame` — Đăng ký hoặc cấu hình riêng 1 game (vd: Petit Planet) với role, thread và bật/tắt thông báo\n' +
                 '   • `/livestreamcodesetup` — Đặt kênh riêng cho code livestream Special Program\n' +
                 '   • `/setupthread` — Đăng code của từng game vào forum thread riêng\n' +
                 '   • `/favgames` — Chọn những game muốn nhận thông báo\n' +
@@ -159,6 +163,7 @@ module.exports = {
             commandsHeader: '📋 Danh sách lệnh',
             commandsList:
                 '• `/setup` — Thiết lập kênh thông báo, role và tự động gửi\n' +
+                '• `/setupgame` — Đăng ký hoặc cấu hình riêng một game (role, forum thread, bật/tắt)\n' +
                 '• `/livestreamcodesetup` — Cấu hình kênh riêng và thông báo lịch livestream\n' +
                 '• `/setupthread` — Gán forum thread riêng cho từng game\n' +
                 '• `/autosendoptions` — Chọn gửi vào kênh chính, forum thread hoặc cả hai\n' +
@@ -177,7 +182,7 @@ module.exports = {
             tipsHeader: '💡 Lưu ý',
             tipsList:
                 '• Bot tự động kiểm tra code mới mỗi 5 phút và theo dõi suốt thời gian livestream Special Program.\n' +
-                '• Liên kết đổi thưởng điền sẵn mã code trên trang HoYoLAB chính thức.\n' +
+                '• Liên kết đổi thưởng điền sẵn mã code trên trang HoYoLAB chính thức (riêng Petit Planet đổi trực tiếp trong game).\n' +
                 '• Nếu bot không gửi được tin, hãy dùng `/checkchannels` để kiểm tra quyền.',
             footer: 'HoYo Code Sender',
             error: 'Không thể tải nội dung hướng dẫn.'
@@ -198,7 +203,7 @@ module.exports = {
         },
         about: {
             title: 'Giới thiệu HoYo Code Sender',
-            description: 'Bot Discord tự động gửi giftcode mới của Genshin Impact, Honkai: Star Rail và Zenless Zone Zero từ HoYoverse.',
+            description: 'Bot Discord tự động gửi giftcode mới của Genshin Impact, Honkai: Star Rail, Zenless Zone Zero và Petit Planet từ HoYoverse.',
             version: 'Phiên bản',
             sourceCode: 'Mã nguồn',
             inviteLink: 'Liên kết mời bot',
@@ -248,6 +253,24 @@ module.exports = {
                 notThread: 'Kênh đã chọn không phải là forum thread.',
                 noPermission: 'Bot không có quyền gửi tin nhắn trong thread này.',
                 general: 'Không thể gửi code vào thread.'
+            }
+        },
+        setupgame: {
+            noPermission: 'Bạn cần quyền Quản trị viên (Administrator) để dùng lệnh này.',
+            invalidGame: 'Game đã chọn không được hỗ trợ.',
+            noSetup: 'Máy chủ chưa có kênh thông báo chính. Hãy chạy `/setup` trước hoặc chọn một forum `thread`.',
+            successTitle: 'Đã cấu hình {game}',
+            success: 'Đã cập nhật cài đặt thông báo cho **{game}**.',
+            statusHeader: '🔔 Trạng thái thông báo',
+            roleHeader: '🎭 Role ping',
+            destinationHeader: '📣 Nơi nhận code',
+            notSet: 'Chưa thiết lập',
+            tipHeader: '💡 Kiểm tra nhanh',
+            tipText: 'Chạy `/demoautosend` và chọn **{game}** để gửi thử thông báo ngay.',
+            error: {
+                notThread: 'Kênh đã chọn không phải là forum thread.',
+                noThreadPermission: 'Bot thiếu quyền Xem kênh, Gửi tin nhắn trong Thread hoặc Nhúng liên kết ở thread đã chọn.',
+                general: 'Không thể cập nhật cài đặt game.'
             }
         },
         setupthread: {
@@ -308,7 +331,8 @@ module.exports = {
             expires: 'Hạn dùng',
             unknownExpiry: 'Chưa rõ',
             redeemHere: 'Đổi code tại đây',
-            redeem: 'Nhấn để nhận'
+            redeem: 'Nhấn để nhận',
+            redeemInGame: 'Đổi trong game: Cài đặt → Tài khoản → Mã đổi thưởng'
         },
         announcement: {
             content: '📢 **Thông báo livestream {game}**',

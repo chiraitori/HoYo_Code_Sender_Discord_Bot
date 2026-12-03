@@ -39,6 +39,8 @@ const rewardDictionary = {
       'traveler’s guide': "Traveler's Guide",
       "traveler's guide": "Traveler's Guide",
       'traveler’s guides': "Traveler's Guide",
+      'curio sea whistle': 'Curio Sea Whistle',
+      'curio sea whistles': 'Curio Sea Whistle',
     },
     jp: {
       'primogem': '原石',
@@ -80,6 +82,8 @@ const rewardDictionary = {
       'traveler’s guide': '漫遊指南',
       "traveler's guide": '漫遊指南',
       'traveler’s guides': '漫遊指南',
+      'curio sea whistle': '星海の呼び笛',
+      'curio sea whistles': '星海の呼び笛',
     },
     vi: {
       'primogem': 'Nguyên Thạch',
@@ -121,6 +125,8 @@ const rewardDictionary = {
       'traveler’s guide': 'Hướng Dẫn Dạo Chơi',
       "traveler's guide": 'Hướng Dẫn Dạo Chơi',
       'traveler’s guides': 'Hướng Dẫn Dạo Chơi',
+      'curio sea whistle': 'Còi Biển Kỳ Vật',
+      'curio sea whistles': 'Còi Biển Kỳ Vật',
     },
   };
 

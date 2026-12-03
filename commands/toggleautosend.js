@@ -1,84 +1,50 @@
-// commands/toggleautosend.js
+'use strict';
+
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
+const { BaseCommand } = require('../utils/commands/BaseCommand');
+const { GuildConfigStore } = require('../utils/commands/GuildConfigStore');
 const Settings = require('../models/Settings');
-const languageManager = require('../utils/language');
-const { hasAdminPermission } = require('../utils/permissions');
-const { handleDMRestriction } = require('../utils/dmHandler');
 const { removeOtherGuildRecords } = require('../utils/guildRecords');
 
-module.exports = {
-    data: new SlashCommandBuilder()
-        .setName('toggleautosend')
-        .setDescription('Enable or disable automatic code sending')
-        .addStringOption(option =>
-            option.setName('status')
-                .setDescription('Enable or disable auto-send')
-                .setRequired(true)
-                .addChoices(
-                    { name: 'Enable', value: 'enable' },
-                    { name: 'Disable', value: 'disable' }
-                )),
-
-    async execute(interaction) {
-        try {
-            if (await handleDMRestriction(interaction, 'toggleautosend')) {
-                return;
-            }
-
-            if (!hasAdminPermission(interaction)) {
-                const noPermMessage = await languageManager.getString(
-                    'commands.toggleautosend.noPermission',
-                    interaction.guildId
-                );
-                return interaction.reply({ content: noPermMessage, flags: MessageFlags.Ephemeral });
-            }
-
-            const loadingMessage = await languageManager.getString(
-                'commands.toggleautosend.loading',
-                interaction.guildId
-            );
-
-            await interaction.reply({
-                content: loadingMessage,
-                flags: MessageFlags.Ephemeral
-            });
-
-            const status = interaction.options.getString('status');
-            const savedSettings = await Settings.findOneAndUpdate(
-                { guildId: interaction.guildId },
-                { autoSendEnabled: status === 'enable' },
-                { upsert: true, new: true, sort: { _id: -1 } }
-            );
-            await removeOtherGuildRecords(Settings, interaction.guildId, savedSettings?._id);
-
-            const successMessage = await languageManager.getString(
-                'commands.toggleautosend.success',
-                interaction.guildId,
-                { status: status.toUpperCase() }
-            );
-
-            let extraInfo = '';
-            if (status === 'enable') {
-                extraInfo = '\n\n💡 **Tip:** Use `/autosendoptions` to control where codes are sent (channel, threads, or both).';
-            }
-
-            await interaction.editReply({
-                content: successMessage + extraInfo
-            });
-
-        } catch (error) {
-            console.error('Error setting auto-send:', error);
-
-            const errorMessage = await languageManager.getString(
-                'commands.toggleautosend.error',
-                interaction.guildId
-            );
-
-            if (interaction.replied || interaction.deferred) {
-                await interaction.editReply({ content: errorMessage });
-            } else {
-                await interaction.reply({ content: errorMessage, flags: MessageFlags.Ephemeral });
-            }
-        }
+class ToggleAutoSendCommand extends BaseCommand {
+    constructor({
+        configStore = new GuildConfigStore({ SettingsModel: Settings, cleanupDuplicates: removeOtherGuildRecords })
+    } = {}) {
+        super({
+            data: new SlashCommandBuilder()
+                .setName('toggleautosend')
+                .setDescription('Enable or disable automatic code sending')
+                .addStringOption(option =>
+                    option.setName('status')
+                        .setDescription('Enable or disable auto-send')
+                        .setRequired(true)
+                        .addChoices(
+                            { name: 'Enable', value: 'enable' },
+                            { name: 'Disable', value: 'disable' }
+                        )),
+            guildOnly: true,
+            adminOnly: true,
+            deferEphemeral: false,
+            errorKey: 'commands.toggleautosend.error'
+        });
+        this.configStore = configStore;
     }
-};
+
+    async run(ctx) {
+        const loadingMessage = await ctx.t('commands.toggleautosend.loading');
+        await ctx.interaction.reply({ content: loadingMessage, flags: MessageFlags.Ephemeral });
+
+        const status = ctx.interaction.options.getString('status');
+        await this.configStore.upsertSettings(ctx.guildId, { autoSendEnabled: status === 'enable' });
+
+        const successMessage = await ctx.t('commands.toggleautosend.success', { status: status.toUpperCase() });
+        const extraInfo = status === 'enable'
+            ? '\n\n💡 **Tip:** Use `/autosendoptions` to control where codes are sent (channel, threads, or both).'
+            : '';
+
+        await ctx.interaction.editReply({ content: successMessage + extraInfo });
+    }
+}
+
+module.exports = new ToggleAutoSendCommand();
+module.exports.ToggleAutoSendCommand = ToggleAutoSendCommand;

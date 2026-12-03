@@ -4,16 +4,18 @@ const { PermissionFlagsBits } = require('discord.js');
 const Config = require('../models/Config');
 const Settings = require('../models/Settings');
 const { broadcastEvalWhenReady } = require('./clusterGuilds');
+const { defaultGameCatalog } = require('./games');
 
 const GAME_PATTERNS = {
     genshin: /\bgenshin(?: impact)?\b/i,
     hkrpg: /\b(?:honkai(?:\s*:\s*|\s+)star rail|star rail|hsr|hkrpg)\b/i,
-    nap: /\b(?:zenless(?: zone zero)?|zzz|nap)\b/i
+    nap: /\b(?:zenless(?: zone zero)?|zzz|nap)\b/i,
+    hyg: /\b(?:petit\s*planet|ptpl|hyg)\b/i
 };
 
-const CHANNEL_NAME_PATTERN = /code|game|hoyo|genshin|honkai|star.?rail|zenless|zzz|reward|promo|update|bot/i;
+const CHANNEL_NAME_PATTERN = /code|game|hoyo|genshin|honkai|star.?rail|zenless|zzz|petit.?planet|planet|ptpl|reward|promo|update|bot/i;
 const CODE_PATTERN = /\bcodes?\b|m[aã]\s+code/i;
-const REDEEM_PATTERN = /redeem|click to redeem|nh[aấ]n [dđ]ể nhận|\?code=|hoyoverse\.com\/(?:[^\s)]*\/)?(?:gift|redemption)/i;
+const REDEEM_PATTERN = /redeem|click to redeem|nh[aấ]n [dđ]ể nhận|\?code=|hoyoverse\.com\/(?:[^\s)]*\/)?(?:gift|redemption)|planet\.hoyoverse\.com|settings\s*→\s*account/i;
 const LIVESTREAM_PATTERN = /livestream|live stream|special program/i;
 
 function getEmbedText(embed) {
@@ -117,8 +119,7 @@ function buildRecoveredConfig(guildId, channelEvidence = []) {
     }
 
     const forumThreads = {};
-    const threadFields = { genshin: 'genshin', hkrpg: 'hsr', nap: 'zzz' };
-    for (const [game, field] of Object.entries(threadFields)) {
+    for (const [game, field] of Object.entries(defaultGameCatalog.getThreadFieldMap())) {
         const thread = channelEvidence
             .filter(item => item.isThread && item.games?.includes(game))
             .sort((left, right) => (
@@ -129,12 +130,8 @@ function buildRecoveredConfig(guildId, channelEvidence = []) {
     if (Object.keys(forumThreads).length > 0) config.forumThreads = forumThreads;
 
     const allEvidence = channelEvidence.flatMap(item => item.evidence || []);
-    const roles = {
-        genshinRole: getUniqueRoleId(allEvidence, 'genshin'),
-        hsrRole: getUniqueRoleId(allEvidence, 'hkrpg'),
-        zzzRole: getUniqueRoleId(allEvidence, 'nap')
-    };
-    for (const [field, roleId] of Object.entries(roles)) {
+    for (const [game, field] of Object.entries(defaultGameCatalog.getRoleFieldMap())) {
+        const roleId = getUniqueRoleId(allEvidence, game);
         if (roleId) config[field] = roleId;
     }
 

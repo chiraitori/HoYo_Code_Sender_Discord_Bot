@@ -31,3 +31,10 @@ test('does not match unrelated or managed roles', () => {
     { id: 'two', name: 'ZZZ', managed: true }
   ], 'nap'), null);
 });
+
+test('finds a uniquely named Petit Planet notification role', () => {
+  assert.deepStrictEqual(findMatchingGameRole([
+    { id: 'one', name: '@everyone', managed: false },
+    { id: 'two', name: 'Petit Planet Codes', managed: false }
+  ], 'hyg'), { id: 'two', name: 'Petit Planet Codes', managed: false });
+});

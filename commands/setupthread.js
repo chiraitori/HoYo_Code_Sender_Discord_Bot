@@ -1,223 +1,180 @@
-const { SlashCommandBuilder, ChannelType, EmbedBuilder, MessageFlags, PermissionFlagsBits } = require('discord.js');
+'use strict';
+
+const { SlashCommandBuilder, ChannelType, EmbedBuilder } = require('discord.js');
+const { BaseCommand, ThreadValidator } = require('../utils/commands/BaseCommand');
+const { GuildConfigStore } = require('../utils/commands/GuildConfigStore');
 const Config = require('../models/Config');
 const Settings = require('../models/Settings');
-const languageManager = require('../utils/language');
-const { hasAdminPermission } = require('../utils/permissions');
 const { removeOtherGuildRecords } = require('../utils/guildRecords');
+const { defaultGameCatalog } = require('../utils/games');
 
-module.exports = {
-    data: new SlashCommandBuilder()
-        .setName('setupthread')
-        .setDescription('Configure forum threads for each game to post codes')
-        .addChannelOption(option =>
-            option.setName('genshin_thread')
-                .setDescription('Forum thread for Genshin Impact codes')
-                .setRequired(true)
-                .addChannelTypes(ChannelType.PublicThread, ChannelType.PrivateThread))
-        .addChannelOption(option =>
-            option.setName('hsr_thread')
-                .setDescription('Forum thread for Honkai: Star Rail codes')
-                .setRequired(true)
-                .addChannelTypes(ChannelType.PublicThread, ChannelType.PrivateThread))
-        .addChannelOption(option =>
-            option.setName('zzz_thread')
-                .setDescription('Forum thread for Zenless Zone Zero codes')
-                .setRequired(true)
-                .addChannelTypes(ChannelType.PublicThread, ChannelType.PrivateThread))
-        .addRoleOption(option =>
-            option.setName('genshin_role')
-                .setDescription('Role to mention for Genshin Impact (optional, uses /setup role if not set)')
-                .setRequired(false))
-        .addRoleOption(option =>
-            option.setName('hsr_role')
-                .setDescription('Role to mention for Honkai: Star Rail (optional, uses /setup role if not set)')
-                .setRequired(false))
-        .addRoleOption(option =>
-            option.setName('zzz_role')
-                .setDescription('Role to mention for Zenless Zone Zero (optional, uses /setup role if not set)')
-                .setRequired(false)),
-
-    async execute(interaction) {
-        // Check if command is used in DMs (must be before defer to show proper error)
-        if (!interaction.guild) {
-            const errorMessage = await languageManager.getString(
-                'errors.dmNotAllowed',
-                null,
-                { command: 'setupthread' }
-            ) || '❌ The `/setupthread` command can only be used in Discord servers, not in direct messages.';
-            return interaction.reply({ content: errorMessage, flags: MessageFlags.Ephemeral });
-        }
-
-        // Defer reply IMMEDIATELY to prevent timeout (interactions expire in 3 seconds)
-        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-
-        // Check if user is admin or bot owner
-        if (!hasAdminPermission(interaction)) {
-            const noPermMessage = await languageManager.getString(
-                'commands.setupthread.noPermission',
-                interaction.guildId
-            ) || 'You need Administrator permission to use this command.';
-            return interaction.editReply({ content: noPermMessage });
-        }
-
-        try {
-            const genshinThread = interaction.options.getChannel('genshin_thread');
-            const genshinRole = interaction.options.getRole('genshin_role');
-            const hsrThread = interaction.options.getChannel('hsr_thread');
-            const hsrRole = interaction.options.getRole('hsr_role');
-            const zzzThread = interaction.options.getChannel('zzz_thread');
-            const zzzRole = interaction.options.getRole('zzz_role');
-
-            const threads = [
-                { thread: genshinThread, name: 'Genshin Impact', role: genshinRole },
-                { thread: hsrThread, name: 'Honkai: Star Rail', role: hsrRole },
-                { thread: zzzThread, name: 'Zenless Zone Zero', role: zzzRole }
-            ];
-
-            // Validate all threads
-            for (const { thread, name } of threads) {
-                if (![ChannelType.PublicThread, ChannelType.PrivateThread, ChannelType.AnnouncementThread].includes(thread.type)) {
-                    const errorMsg = await languageManager.getString(
-                        'commands.setupthread.error.notThread',
-                        interaction.guildId
-                    ) || `The selected channel for ${name} is not a thread. Please select a forum thread.`;
-
-                    const errorEmbed = new EmbedBuilder()
-                        .setColor('#FF5555')
-                        .setTitle('⚠️ Invalid Channel Type')
-                        .setDescription(errorMsg)
-                        .addFields({
-                            name: '💡 Tip',
-                            value: 'Make sure you select threads from a forum channel, not regular text channels.'
-                        })
-                        .setTimestamp();
-
-                    return interaction.editReply({ embeds: [errorEmbed] });
-                }
-            }
-
-            // Check bot permissions in all threads (threads require SendMessagesInThreads)
-            const botMember = interaction.guild.members.me
-                || await interaction.guild.members.fetch(interaction.client.user.id);
-
-            for (const { thread, name } of threads) {
-                const permissions = thread.permissionsFor?.(botMember);
-
-                if (!permissions || !permissions.has([
-                    PermissionFlagsBits.ViewChannel,
-                    PermissionFlagsBits.SendMessagesInThreads,
-                    PermissionFlagsBits.EmbedLinks
-                ])) {
-                    const errorMsg = await languageManager.getString(
-                        'commands.setupthread.error.noPermission',
-                        interaction.guildId
-                    ) || `I don't have permission to send messages in the ${name} thread.`;
-
-                    const errorEmbed = new EmbedBuilder()
-                        .setColor('#FF5555')
-                        .setTitle('⚠️ Missing Permissions')
-                        .setDescription(errorMsg)
-                        .addFields({
-                            name: 'Required Permissions',
-                            value: '• View Channel\n• Send Messages in Threads\n• Embed Links'
-                        })
-                        .setFooter({ text: 'Please check bot permissions and try again' })
-                        .setTimestamp();
-
-                    return interaction.editReply({ embeds: [errorEmbed] });
-                }
-            }
-
-            // Save forum threads and roles to config
-            const updateData = {
-                forumThreads: {
-                    genshin: genshinThread.id,
-                    hsr: hsrThread.id,
-                    zzz: zzzThread.id
-                }
-            };
-
-            // Only update roles if they were provided
-            if (genshinRole) updateData.genshinRole = genshinRole.id;
-            if (hsrRole) updateData.hsrRole = hsrRole.id;
-            if (zzzRole) updateData.zzzRole = zzzRole.id;
-
-            const savedConfig = await Config.findOneAndUpdate(
-                { guildId: interaction.guildId },
-                updateData,
-                { upsert: true, new: true, sort: { _id: -1 } }
-            );
-
-            // Enable auto-send by default and enable threads posting
-            const savedSettings = await Settings.findOneAndUpdate(
-                { guildId: interaction.guildId },
-                {
-                    autoSendEnabled: true,
-                    'autoSendOptions.threads': true
-                },
-                { upsert: true, new: true, sort: { _id: -1 } }
-            );
-
-            await Promise.all([
-                removeOtherGuildRecords(Config, interaction.guildId, savedConfig?._id),
-                removeOtherGuildRecords(Settings, interaction.guildId, savedSettings?._id)
-            ]);
-
-            // Success message
-            const successMsg = await languageManager.getString(
-                'commands.setupthread.success',
-                interaction.guildId
-            ) || '✅ Forum threads configured successfully!';
-
-            const successEmbed = new EmbedBuilder()
-                .setColor('#00FF00')
-                .setTitle('✅ Forum Threads Setup Complete!')
-                .setDescription(successMsg)
-                .addFields(
-                    {
-                        name: '🎮 Genshin Impact',
-                        value: `Thread: <#${genshinThread.id}>\nRole: ${genshinRole || '*(uses /setup role)*'}`,
-                        inline: true
-                    },
-                    {
-                        name: '🚂 Honkai: Star Rail',
-                        value: `Thread: <#${hsrThread.id}>\nRole: ${hsrRole || '*(uses /setup role)*'}`,
-                        inline: true
-                    },
-                    {
-                        name: '📺 Zenless Zone Zero',
-                        value: `Thread: <#${zzzThread.id}>\nRole: ${zzzRole || '*(uses /setup role)*'}`,
-                        inline: true
-                    },
-                    {
-                        name: '🤖 Auto-Send Status',
-                        value: '✅ Auto-send is now **ENABLED** and will post codes to these threads automatically',
-                        inline: false
-                    },
-                    {
-                        name: '💡 Note',
-                        value: 'Roles are optional. If not set here, the bot will use roles from `/setup` command.',
-                        inline: false
-                    }
-                )
-                .setFooter({ text: `Server: ${interaction.guild.name}` })
-                .setTimestamp();
-
-            await interaction.editReply({ embeds: [successEmbed] });
-
-        } catch (error) {
-            console.error('Error in setupthread command:', error);
-
-            const errorMsg = await languageManager.getString(
-                'commands.setupthread.error.general',
-                interaction.guildId
-            ) || 'An error occurred while setting up the forum thread.';
-
-            if (interaction.deferred || interaction.replied) {
-                await interaction.editReply({ content: `❌ ${errorMsg}` });
-            } else {
-                await interaction.reply({ content: `❌ ${errorMsg}`, flags: MessageFlags.Ephemeral });
-            }
-        }
+class SetupThreadCommand extends BaseCommand {
+    constructor({
+        configStore = new GuildConfigStore({
+            ConfigModel: Config,
+            SettingsModel: Settings,
+            cleanupDuplicates: removeOtherGuildRecords
+        }),
+        gameCatalog = defaultGameCatalog
+    } = {}) {
+        super({
+            data: new SlashCommandBuilder()
+                .setName('setupthread')
+                .setDescription('Configure forum threads for each game to post codes')
+                .addChannelOption(option =>
+                    option.setName('genshin_thread')
+                        .setDescription('Forum thread for Genshin Impact codes')
+                        .setRequired(true)
+                        .addChannelTypes(ChannelType.PublicThread, ChannelType.PrivateThread))
+                .addChannelOption(option =>
+                    option.setName('hsr_thread')
+                        .setDescription('Forum thread for Honkai: Star Rail codes')
+                        .setRequired(true)
+                        .addChannelTypes(ChannelType.PublicThread, ChannelType.PrivateThread))
+                .addChannelOption(option =>
+                    option.setName('zzz_thread')
+                        .setDescription('Forum thread for Zenless Zone Zero codes')
+                        .setRequired(true)
+                        .addChannelTypes(ChannelType.PublicThread, ChannelType.PrivateThread))
+                .addRoleOption(option =>
+                    option.setName('genshin_role')
+                        .setDescription('Role to mention for Genshin Impact (optional, uses /setup role if not set)')
+                        .setRequired(false))
+                .addRoleOption(option =>
+                    option.setName('hsr_role')
+                        .setDescription('Role to mention for Honkai: Star Rail (optional, uses /setup role if not set)')
+                        .setRequired(false))
+                .addRoleOption(option =>
+                    option.setName('zzz_role')
+                        .setDescription('Role to mention for Zenless Zone Zero (optional, uses /setup role if not set)')
+                        .setRequired(false))
+                .addChannelOption(option =>
+                    option.setName('planet_thread')
+                        .setDescription('Forum thread for Petit Planet codes (optional)')
+                        .setRequired(false)
+                        .addChannelTypes(ChannelType.PublicThread, ChannelType.PrivateThread))
+                .addRoleOption(option =>
+                    option.setName('planet_role')
+                        .setDescription('Role to mention for Petit Planet (optional, uses /setup or /setupgame role if not set)')
+                        .setRequired(false)),
+            guildOnly: true,
+            adminOnly: true,
+            deferEphemeral: true,
+            deferAfterAdminCheck: false
+        });
+        this.configStore = configStore;
+        this.gameCatalog = gameCatalog;
     }
-};
+
+    async buildErrorPayload(ctx) {
+        const errorMsg = await ctx.t('commands.setupthread.error.general')
+            || 'An error occurred while setting up the forum thread.';
+        return { content: `❌ ${errorMsg}` };
+    }
+
+    async run(ctx) {
+        const { interaction } = ctx;
+        const entries = this.gameCatalog.list()
+            .map(profile => ({
+                profile,
+                thread: interaction.options.getChannel(`${profile.threadField}_thread`),
+                role: interaction.options.getRole(`${profile.threadField}_role`)
+            }))
+            .filter(entry => Boolean(entry.thread));
+
+        for (const { thread, profile } of entries) {
+            if (!ThreadValidator.isThread(thread)) {
+                const errorMsg = await ctx.t('commands.setupthread.error.notThread')
+                    || `The selected channel for ${profile.name} is not a thread. Please select a forum thread.`;
+                const errorEmbed = new EmbedBuilder()
+                    .setColor('#FF5555')
+                    .setTitle('⚠️ Invalid Channel Type')
+                    .setDescription(errorMsg)
+                    .addFields({
+                        name: '💡 Tip',
+                        value: 'Make sure you select threads from a forum channel, not regular text channels.'
+                    })
+                    .setTimestamp();
+                return interaction.editReply({ embeds: [errorEmbed] });
+            }
+
+            if (!(await ThreadValidator.hasBotThreadPermissions(ctx.guild, thread))) {
+                const errorMsg = await ctx.t('commands.setupthread.error.noPermission')
+                    || `I don't have permission to send messages in the ${profile.name} thread.`;
+                const errorEmbed = new EmbedBuilder()
+                    .setColor('#FF5555')
+                    .setTitle('⚠️ Missing Permissions')
+                    .setDescription(errorMsg)
+                    .addFields({
+                        name: 'Required Permissions',
+                        value: '• View Channel\n• Send Messages in Threads\n• Embed Links'
+                    })
+                    .setFooter({ text: 'Please check bot permissions and try again' })
+                    .setTimestamp();
+                return interaction.editReply({ embeds: [errorEmbed] });
+            }
+        }
+
+        const updateData = {};
+        for (const { profile, thread, role } of entries) {
+            updateData[`forumThreads.${profile.threadField}`] = thread.id;
+            if (role) {
+                updateData[profile.roleField] = role.id;
+            }
+        }
+
+        const planetRoleOption = interaction.options.getRole('planet_role');
+        if (planetRoleOption) {
+            updateData.planetRole = planetRoleOption.id;
+        }
+
+        const settingsUpdate = {
+            autoSendEnabled: true,
+            'autoSendOptions.threads': true
+        };
+        if (interaction.options.getChannel('planet_thread') || planetRoleOption) {
+            settingsUpdate['favoriteGames.games.hyg'] = true;
+        }
+
+        await Promise.all([
+            this.configStore.upsertConfig(
+                ctx.guildId,
+                { $set: updateData, $setOnInsert: { guildId: ctx.guildId } }
+            ),
+            this.configStore.upsertSettings(
+                ctx.guildId,
+                { $set: settingsUpdate, $setOnInsert: { guildId: ctx.guildId } }
+            )
+        ]);
+
+        const successMsg = await ctx.t('commands.setupthread.success') || '✅ Forum threads configured successfully!';
+        const successEmbed = new EmbedBuilder()
+            .setColor('#00FF00')
+            .setTitle('✅ Forum Threads Setup Complete!')
+            .setDescription(successMsg)
+            .addFields(
+                ...entries.map(({ profile, thread, role }) => ({
+                    name: `${profile.emoji} ${profile.name}`,
+                    value: `Thread: <#${thread.id}>\nRole: ${role || (profile.optInWhenFiltered ? '*(uses /setup or /setupgame role)*' : '*(uses /setup role)*')}`,
+                    inline: true
+                })),
+                {
+                    name: '🤖 Auto-Send Status',
+                    value: '✅ Auto-send is now **ENABLED** and will post codes to these threads automatically',
+                    inline: false
+                },
+                {
+                    name: '💡 Note',
+                    value: 'Roles are optional. You can also use `/setupgame` anytime to configure a single game (including Petit Planet).',
+                    inline: false
+                }
+            )
+            .setFooter({ text: `Server: ${ctx.guild.name}` })
+            .setTimestamp();
+
+        return interaction.editReply({ embeds: [successEmbed] });
+    }
+}
+
+module.exports = new SetupThreadCommand();
+module.exports.SetupThreadCommand = SetupThreadCommand;

@@ -12,6 +12,10 @@ const OFFICIAL_CHANNELS = {
     nap: [
         { locale: 'en', channelId: 'UC2SpC8rL9LaeQriE4YNdyzA' },
         { locale: 'ja', handle: 'ZZZ_JP' }
+    ],
+    hyg: [
+        { locale: 'en', channelId: 'UC5Qv07LfJfNHQGDfSjalw2Q' },
+        { locale: 'ja', channelId: 'UCsmdTIghmSa00bGpfoZEyxw' }
     ]
 };
 

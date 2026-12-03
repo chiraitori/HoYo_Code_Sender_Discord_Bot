@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Get the latest active redemption codes for HoYoverse games - Genshin Impact, Honkai: Star Rail, and Zenless Zone Zero">
-    <meta name="keywords" content="HoYo codes, Genshin Impact codes, Honkai Star Rail codes, Zenless Zone Zero codes, redemption codes">
+    <meta name="description" content="Get the latest active redemption codes for HoYoverse games - Genshin Impact, Honkai: Star Rail, Zenless Zone Zero, and Petit Planet">
+    <meta name="keywords" content="HoYo codes, Genshin Impact codes, Honkai Star Rail codes, Zenless Zone Zero codes, Petit Planet codes, redemption codes">
     <meta name="author" content="Chiraitori">
 
     <!-- Open Graph Meta Tags -->
@@ -392,6 +392,9 @@
                         <button class="btn" onclick="switchGame('zzz')" id="btn-zzz" aria-label="Zenless Zone Zero codes">
                             <i class="fas fa-bolt me-2"></i>Zenless Zone Zero
                         </button>
+                        <button class="btn" onclick="switchGame('planet')" id="btn-planet" aria-label="Petit Planet codes">
+                            <i class="fas fa-globe me-2"></i>Petit Planet
+                        </button>
                     </div>
                 </div>
             </div>
@@ -535,13 +538,15 @@
         const gameNames = {
             'genshin': 'Genshin Impact',
             'hsr': 'Honkai: Star Rail',
-            'zzz': 'Zenless Zone Zero'
+            'zzz': 'Zenless Zone Zero',
+            'planet': 'Petit Planet'
         };
 
         const redeemUrls = {
             'genshin': 'https://genshin.hoyoverse.com/en/gift',
             'hsr': 'https://hsr.hoyoverse.com/gift',
-            'zzz': 'https://zenless.hoyoverse.com/redemption'
+            'zzz': 'https://zenless.hoyoverse.com/redemption',
+            'planet': 'https://planet.hoyoverse.com/'
         };
 
         function loadBackgroundImage() {
@@ -646,15 +651,20 @@
                 copyBtn.addEventListener('click', () => copyToClipboard(codeStr, copyBtn));
 
                 const redeemLink = document.createElement('a');
-                redeemLink.href = `${redeemUrls[currentGame]}?code=${encodeURIComponent(codeStr)}`;
+                const isInGameOnly = currentGame === 'planet';
+                redeemLink.href = isInGameOnly
+                    ? redeemUrls[currentGame]
+                    : `${redeemUrls[currentGame]}?code=${encodeURIComponent(codeStr)}`;
                 redeemLink.target = '_blank';
                 redeemLink.rel = 'noopener noreferrer';
                 redeemLink.className = 'btn btn-outline-primary btn-sm';
-                redeemLink.title = 'Open redemption page';
+                redeemLink.title = isInGameOnly
+                    ? 'Redeem in-game: Settings → Account → Redemption Code'
+                    : 'Open redemption page';
                 const linkIcon = document.createElement('i');
                 linkIcon.className = 'fas fa-external-link-alt me-1';
                 redeemLink.appendChild(linkIcon);
-                redeemLink.appendChild(document.createTextNode('Redeem'));
+                redeemLink.appendChild(document.createTextNode(isInGameOnly ? 'In-game' : 'Redeem'));
 
                 actionsGroup.appendChild(copyBtn);
                 actionsGroup.appendChild(redeemLink);

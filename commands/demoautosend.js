@@ -1,256 +1,190 @@
-const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits, MessageFlags } = require('discord.js');
+'use strict';
+
+const { SlashCommandBuilder, EmbedBuilder, PermissionFlagsBits } = require('discord.js');
+const { BaseCommand } = require('../utils/commands/BaseCommand');
+const { GuildConfigStore } = require('../utils/commands/GuildConfigStore');
+const { validateChannel } = require('../utils/channelValidator');
+const { getRoleMention } = require('../utils/roleMention');
+const { defaultGameCatalog } = require('../utils/games');
 const Config = require('../models/Config');
 const Settings = require('../models/Settings');
-const languageManager = require('../utils/language');
-const { hasAdminPermission } = require('../utils/permissions');
-const { validateChannel } = require('../utils/channelValidator');
-const { handleDMRestriction } = require('../utils/dmHandler');
-const { getRoleMention } = require('../utils/roleMention');
 
-// Game information mapping
-const gameNames = {
-    'genshin': 'Genshin Impact',
-    'hkrpg': 'Honkai: Star Rail',
-    'nap': 'Zenless Zone Zero'
-};
-
-const gameEmojis = {
-    'genshin': '<:genshin:1368073403231375430>',
-    'hkrpg': '<:hsr:1368073099756703794>',
-    'nap': '<:zzz:1368073452174704763>'
-};
-
-const redeemUrls = {
-    'genshin': 'https://genshin.hoyoverse.com/en/gift',
-    'hkrpg': 'https://hsr.hoyoverse.com/gift',
-    'nap': 'https://zenless.hoyoverse.com/redemption'
-};
-
-const roleMapping = {
-    'genshin': 'genshinRole',
-    'hkrpg': 'hsrRole',
-    'nap': 'zzzRole'
-};
-
-// Demo codes for each game
-const demoCodes = {
-    'genshin': [
+const SAMPLE_CODES_BY_GAME = Object.freeze({
+    genshin: [
         { code: 'GENSHINDEMO123', rewards: 'Primogems ×60, Mora ×10000' },
         { code: 'GSDEMO456', rewards: 'Hero\'s Wit ×5, Mystic Enhancement Ore ×10' }
     ],
-    'hkrpg': [
+    hkrpg: [
         { code: 'HSRDEMO123', rewards: 'Stellar Jade ×60, Credits ×10000' },
         { code: 'HSRDEMO456', rewards: 'Traveler\'s Guide ×5, Refined Aether ×10' }
     ],
-    'nap': [
+    nap: [
         { code: 'ZZZDEMO123', rewards: 'Poly ×60, Master Tapes ×10000' },
         { code: 'ZZZDEMO456', rewards: 'Level Up Material ×5, Weapon Enhancement Material ×10' }
+    ],
+    hyg: [
+        { code: 'PTPLDEMO123', rewards: 'Curio Sea Whistle ×10' },
+        { code: 'PTPLDEMO456', rewards: 'Curio Sea Whistle ×5' }
     ]
-};
+});
 
-module.exports = {
-    data: new SlashCommandBuilder()
-        .setName('demoautosend')
-        .setDescription('Send sample code notifications to test your channel setup')
-        .addStringOption(option =>
-            option.setName('game')
-                .setDescription('Select game for demo codes')
-                .setRequired(true)
-                .addChoices(
-                    { name: 'Genshin Impact', value: 'genshin' },
-                    { name: 'Honkai: Star Rail', value: 'hkrpg' },
-                    { name: 'Zenless Zone Zero', value: 'nap' },
-                    { name: 'All Games', value: 'all' }
-                )),
-
-    async execute(interaction) {
-        // Check if command is used in DMs
-        if (await handleDMRestriction(interaction, 'demoautosend')) {
-            return;
-        }
-
-        // Check if user is admin
-        if (!hasAdminPermission(interaction)) {
-            const noPermMessage = await languageManager.getString(
-                'commands.demoautosend.noPermission',
-                interaction.guildId
-            ) || 'You need administrator permissions to use this command.';
-            return interaction.reply({ content: noPermMessage, flags: MessageFlags.Ephemeral });
-        }
-
-        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-
-        try {
-            // Get guild configuration
-            const config = await Config.findOne({ guildId: interaction.guildId }).sort({ _id: -1 });
-            if (!config || !config.channel) {
-                const noConfigMessage = await languageManager.getString(
-                    'commands.demoautosend.noConfig',
-                    interaction.guildId
-                ) || 'Bot is not set up yet! Please use `/setup` first to configure a channel.';
-                return interaction.editReply({ content: noConfigMessage });
-            }
-
-            // Validate the channel
-            const validationResult = await validateChannel(interaction.client, interaction.guildId);
-            if (!validationResult.isValid) {
-                const channelErrorMsg = await languageManager.getString(
-                    'commands.demoautosend.channelError',
-                    interaction.guildId
-                ) || 'Cannot send messages to the configured channel:';
-
-                return interaction.editReply({
-                    content: `${channelErrorMsg} ${validationResult.error}`
-                });
-            }
-
-            // Get settings to check where to send
-            const settings = await Settings.findOne({ guildId: interaction.guildId }).sort({ _id: -1 });
-            const sendToChannel = settings?.autoSendOptions?.channel !== false;
-            const sendToThreads = settings?.autoSendOptions?.threads !== false;
-
-            const selectedGame = interaction.options.getString('game');
-            const gamesToProcess = selectedGame === 'all'
-                ? ['genshin', 'hkrpg', 'nap']
-                : [selectedGame];
-
-            const channel = validationResult.channel || interaction.client.channels.cache.get(config.channel);
-            const botMember = interaction.guild.members.me
-                || await interaction.guild.members.fetchMe().catch(() => null);
-            const sentMessages = [];
-            let successCount = 0;
-
-            const threadMapping = {
-                'genshin': config.forumThreads?.genshin,
-                'hkrpg': config.forumThreads?.hsr,
-                'nap': config.forumThreads?.zzz
-            };
-
-            for (const game of gamesToProcess) {
-                const baseTitle = await languageManager.getString(
-                    'commands.demoautosend.title',
-                    interaction.guildId,
-                    { game: gameNames[game] }
-                ) || `🔔 Demo ${gameNames[game]} Codes!`;
-                const title = `${gameEmojis[game]} ${baseTitle}`;
-
-                const redeemText = await languageManager.getString(
-                    'commands.listcodes.redeemButton',
-                    interaction.guildId
-                ) || 'Redeem';
-
-                const descriptions = [];
-                for (const code of demoCodes[game]) {
-                    const rewardString = await languageManager.getRewardString(code.rewards, interaction.guildId)
-                        || `Reward: ${code.rewards}`;
-
-                    descriptions.push(
-                        `**${code.code}** (DEMO)\n` +
-                        `[${redeemText}](${redeemUrls[game]}?code=${code.code})\n` +
-                        `└ ${rewardString}`
-                    );
-                }
-
-                const finalDescription = descriptions.join('\n\n');
-                const supportMsg = await languageManager.getSupportFooter(interaction.guildId);
-
-                const embed = new EmbedBuilder()
-                    .setColor('#FF9900')
-                    .setTitle(title)
-                    .setDescription(finalDescription)
-                    .setFooter({
-                        text: supportMsg,
-                        iconURL: interaction.client.user.displayAvatarURL()
-                    })
-                    .setTimestamp();
-
-                embed.addFields({
-                    name: await languageManager.getString('commands.demoautosend.notice', interaction.guildId) || '⚠️ Demo Notice',
-                    value: await languageManager.getString('commands.demoautosend.noticeText', interaction.guildId) ||
-                        'These are demo codes for testing purposes only. They will not work in-game.'
-                });
-
-                const roleField = roleMapping[game];
-                const roleId = config[roleField];
-                const roleMention = getRoleMention(roleId);
-
-                // Send to main channel if enabled
-                if (sendToChannel && channel) {
-                    try {
-                        const sentMessage = await channel.send({
-                            content: roleMention.content,
-                            embeds: [embed],
-                            allowedMentions: roleMention.allowedMentions
-                        });
-                        successCount++;
-                        sentMessages.push(`${gameNames[game]} (Channel): <${sentMessage.url}>`);
-                    } catch (error) {
-                        console.error(`[DemoAutoSend] Error sending to channel for ${game}:`, error);
-                        sentMessages.push(`${gameNames[game]} (Channel): ❌ Failed`);
-                    }
-                }
-
-                // Send to forum thread if enabled, configured, and distinct from main channel
-                const threadId = threadMapping[game];
-                if (sendToThreads && threadId && threadId !== config.channel) {
-                    try {
-                        const thread = await interaction.client.channels.fetch(threadId).catch(() => null);
-                        if (thread) {
-                            const permissions = botMember ? thread.permissionsFor?.(botMember) : null;
-                            if (permissions && permissions.has([
-                                PermissionFlagsBits.ViewChannel,
-                                PermissionFlagsBits.SendMessagesInThreads,
-                                PermissionFlagsBits.EmbedLinks
-                            ])) {
-                                const sentMessage = await thread.send({
-                                    content: roleMention.content,
-                                    embeds: [embed],
-                                    allowedMentions: roleMention.allowedMentions
-                                });
-                                successCount++;
-                                sentMessages.push(`${gameNames[game]} (Thread): <${sentMessage.url}>`);
-                            } else {
-                                console.log(`[DemoAutoSend] Missing permissions for ${game} thread`);
-                                sentMessages.push(`${gameNames[game]} (Thread): ❌ Missing permissions`);
-                            }
-                        } else {
-                            console.log(`[DemoAutoSend] Thread not found for ${game}`);
-                            sentMessages.push(`${gameNames[game]} (Thread): ❌ Not found`);
-                        }
-                    } catch (error) {
-                        console.error(`[DemoAutoSend] Error sending to thread for ${game}:`, error);
-                        sentMessages.push(`${gameNames[game]} (Thread): ❌ Error - ${error.message}`);
-                    }
-                }
-            }
-
-            const successMessage = await languageManager.getString(
-                'commands.demoautosend.success',
-                interaction.guildId,
-                { count: successCount }
-            ) || `Successfully sent demo codes for ${successCount} destination(s)!`;
-
-            await interaction.editReply({
-                content: `${successMessage}\n\n${sentMessages.join('\n')}`
-            });
-
-        } catch (error) {
-            console.error('Error sending demo codes:', error);
-            const errorMessage = await languageManager.getString(
-                'commands.demoautosend.error',
-                interaction.guildId
-            ) || 'An error occurred while sending demo codes.';
-
-            if (interaction.deferred || interaction.replied) {
-                await interaction.editReply({
-                    content: `${errorMessage}\n\`\`\`${error.message}\`\`\``
-                });
-            } else {
-                await interaction.reply({
-                    content: `${errorMessage}\n\`\`\`${error.message}\`\`\``,
-                    flags: MessageFlags.Ephemeral
-                });
-            }
-        }
+class DemoAutoSendCommand extends BaseCommand {
+    constructor({
+        configStore = new GuildConfigStore({ ConfigModel: Config, SettingsModel: Settings }),
+        channelValidator = validateChannel,
+        gameCatalog = defaultGameCatalog
+    } = {}) {
+        super({
+            data: new SlashCommandBuilder()
+                .setName('demoautosend')
+                .setDescription('Send sample code notifications to test your channel setup')
+                .addStringOption(option =>
+                    option.setName('game')
+                        .setDescription('Select game for demo codes')
+                        .setRequired(true)
+                        .addChoices(
+                            { name: 'Genshin Impact', value: 'genshin' },
+                            { name: 'Honkai: Star Rail', value: 'hkrpg' },
+                            { name: 'Zenless Zone Zero', value: 'nap' },
+                            { name: 'Petit Planet', value: 'hyg' },
+                            { name: 'All Games', value: 'all' }
+                        )),
+            guildOnly: true,
+            adminOnly: true,
+            deferEphemeral: true,
+            errorKey: 'commands.demoautosend.error'
+        });
+        this.configStore = configStore;
+        this.channelValidator = channelValidator;
+        this.gameCatalog = gameCatalog;
     }
-};
+
+    async buildErrorPayload(ctx, error) {
+        const errorMessage = await ctx.t('commands.demoautosend.error')
+            || 'An error occurred while sending demo codes.';
+        return { content: `${errorMessage}\n\`\`\`${error.message}\`\`\`` };
+    }
+
+    async run(ctx) {
+        const { interaction } = ctx;
+        const config = await this.configStore.findLatestConfig(ctx.guildId);
+        if (!config || !config.channel) {
+            const noConfigMessage = await ctx.t('commands.demoautosend.noConfig')
+                || 'Bot is not set up yet! Please use `/setup` first to configure a channel.';
+            return interaction.editReply({ content: noConfigMessage });
+        }
+
+        const validationResult = await this.channelValidator(ctx.client, ctx.guildId);
+        if (!validationResult.isValid) {
+            const channelErrorMsg = await ctx.t('commands.demoautosend.channelError')
+                || 'Cannot send messages to the configured channel:';
+            return interaction.editReply({ content: `${channelErrorMsg} ${validationResult.error}` });
+        }
+
+        const settings = await this.configStore.findLatestSettings(ctx.guildId);
+        const sendToChannel = settings?.autoSendOptions?.channel !== false;
+        const sendToThreads = settings?.autoSendOptions?.threads !== false;
+
+        const selectedGame = interaction.options.getString('game');
+        const profiles = selectedGame === 'all'
+            ? this.gameCatalog.list()
+            : [this.gameCatalog.get(selectedGame)].filter(Boolean);
+
+        const channel = validationResult.channel || ctx.client.channels.cache.get(config.channel);
+        const botMember = ctx.guild.members.me
+            || await ctx.guild.members.fetchMe().catch(() => null);
+
+        const [redeemText, inGameRedeemText, noticeTitle, noticeText, supportMsg] = await Promise.all([
+            ctx.t('commands.listcodes.redeemButton').then(v => v || 'Redeem'),
+            ctx.t('commands.listcodes.redeemInGame').then(v => v || 'In-game: Settings → Account → Redemption Code'),
+            ctx.t('commands.demoautosend.notice').then(v => v || '⚠️ Demo Notice'),
+            ctx.t('commands.demoautosend.noticeText').then(
+                v => v || 'These are demo codes for testing purposes only. They will not work in-game.'
+            ),
+            ctx.supportFooter()
+        ]);
+
+        const sentMessages = [];
+        let successCount = 0;
+
+        for (const profile of profiles) {
+            const baseTitle = await ctx.t('commands.demoautosend.title', { game: profile.name })
+                || `🔔 Demo ${profile.name} Codes!`;
+            const samples = SAMPLE_CODES_BY_GAME[profile.dbKey] || [];
+            const descriptions = await Promise.all(samples.map(async code => {
+                const rewardString = await ctx.reward(code.rewards) || `Reward: ${code.rewards}`;
+                const redeemAction = profile.formatRedeemAction(code.code, redeemText, inGameRedeemText);
+                return `**${code.code}** (DEMO)\n${redeemAction}\n└ ${rewardString}`;
+            }));
+
+            const embed = new EmbedBuilder()
+                .setColor('#FF9900')
+                .setTitle(`${profile.emoji} ${baseTitle}`.trim())
+                .setDescription(descriptions.join('\n\n'))
+                .setFooter({
+                    text: supportMsg,
+                    iconURL: ctx.client.user.displayAvatarURL()
+                })
+                .setTimestamp()
+                .addFields({ name: noticeTitle, value: noticeText });
+
+            const roleId = config[profile.roleField];
+            const roleMention = getRoleMention(roleId);
+
+            if (sendToChannel && channel) {
+                try {
+                    const sentMessage = await channel.send({
+                        content: roleMention.content,
+                        embeds: [embed],
+                        allowedMentions: roleMention.allowedMentions
+                    });
+                    successCount++;
+                    sentMessages.push(`${profile.name} (Channel): <${sentMessage.url}>`);
+                } catch (error) {
+                    console.error(`[DemoAutoSend] Error sending to channel for ${profile.dbKey}:`, error);
+                    sentMessages.push(`${profile.name} (Channel): ❌ Failed`);
+                }
+            }
+
+            const threadId = config.forumThreads?.[profile.threadField];
+            if (sendToThreads && threadId && threadId !== config.channel) {
+                try {
+                    const thread = await ctx.client.channels.fetch(threadId).catch(() => null);
+                    if (thread) {
+                        const permissions = botMember ? thread.permissionsFor?.(botMember) : null;
+                        if (permissions && permissions.has([
+                            PermissionFlagsBits.ViewChannel,
+                            PermissionFlagsBits.SendMessagesInThreads,
+                            PermissionFlagsBits.EmbedLinks
+                        ])) {
+                            const sentMessage = await thread.send({
+                                content: roleMention.content,
+                                embeds: [embed],
+                                allowedMentions: roleMention.allowedMentions
+                            });
+                            successCount++;
+                            sentMessages.push(`${profile.name} (Thread): <${sentMessage.url}>`);
+                        } else {
+                            console.log(`[DemoAutoSend] Missing permissions for ${profile.dbKey} thread`);
+                            sentMessages.push(`${profile.name} (Thread): ❌ Missing permissions`);
+                        }
+                    } else {
+                        console.log(`[DemoAutoSend] Thread not found for ${profile.dbKey}`);
+                        sentMessages.push(`${profile.name} (Thread): ❌ Not found`);
+                    }
+                } catch (error) {
+                    console.error(`[DemoAutoSend] Error sending to thread for ${profile.dbKey}:`, error);
+                    sentMessages.push(`${profile.name} (Thread): ❌ Error - ${error.message}`);
+                }
+            }
+        }
+
+        const successMessage = await ctx.t('commands.demoautosend.success', { count: successCount })
+            || `Successfully sent demo codes for ${successCount} destination(s)!`;
+
+        return interaction.editReply({ content: `${successMessage}\n\n${sentMessages.join('\n')}` });
+    }
+}
+
+module.exports = new DemoAutoSendCommand();
+module.exports.DemoAutoSendCommand = DemoAutoSendCommand;

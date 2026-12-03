@@ -16,7 +16,7 @@ const livestreamTrackingSchema = new mongoose.Schema({
     game: {
         type: String,
         required: true,
-        enum: ['genshin', 'hkrpg', 'nap']
+        enum: ['genshin', 'hkrpg', 'nap', 'hyg']
     },
     version: {
         type: String,

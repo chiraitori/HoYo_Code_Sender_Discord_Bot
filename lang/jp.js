@@ -2,7 +2,8 @@ module.exports = {
     games: {
         genshin: '原神',
         hkrpg: '崩壊：スターレイル',
-        nap: 'ゼンレスゾーンゼロ'
+        nap: 'ゼンレスゾーンゼロ',
+        hyg: 'プチプラネット'
     },
     common: {
         enabled: '有効',
@@ -40,6 +41,7 @@ module.exports = {
             reward: '報酬: {reward}',
             status: '状態: {status}',
             redeemButton: 'コードを入力する',
+            redeemInGame: 'ゲーム内: 設定 → アカウント → 交換コード',
             redeemHeader: '交換リンク',
             newCodes: '{game} 新着コード！',
             noReward: '報酬情報なし',
@@ -56,6 +58,7 @@ module.exports = {
             genshinRole: '原神の通知でメンションするロール',
             hsrRole: '崩壊：スターレイルの通知でメンションするロール',
             zzzRole: 'ゼンレスゾーンゼロの通知でメンションするロール',
+            planetRole: 'プチプラネットの通知でメンションするロール',
             forumThreadHeader: '🧵 フォーラムスレッド',
             forumThreadSuccess: '✅ このスレッドにもコードが投稿されます。',
             forumThreadWarning: '⚠️ 指定されたスレッドが無効か、Botに送信権限がないためスキップされました。',
@@ -101,7 +104,7 @@ module.exports = {
         postcode: {
             modalTitle: '交換コードを手動投稿',
             inputLabels: {
-                games: 'ゲーム (genshin / hsr / zzz)',
+                games: 'ゲーム (genshin / hsr / zzz / planet)',
                 code1: 'コード 1（必須）',
                 code2: 'コード 2（任意）',
                 code3: 'コード 3（任意）',
@@ -116,7 +119,7 @@ module.exports = {
             messageLabel: 'メモ',
             redeemButton: 'コードを入力する',
             postcodeButton: 'コードを入力する',
-            invalidGame: 'ゲーム指定が無効です。`genshin`、`hsr`、`zzz` のいずれかを入力してください。',
+            invalidGame: 'ゲーム指定が無効です。`genshin`、`hsr`、`zzz`、`planet` のいずれかを入力してください。',
             noCode: 'コードを1つ以上入力してください。'
         },
         toggleautosend: {
@@ -147,11 +150,12 @@ module.exports = {
         },
         help: {
             title: 'HoYo Code Sender ヘルプ',
-            description: '原神・崩壊：スターレイル・ゼンレスゾーンゼロの新しい交換コードを Discord サーバーへ自動配信します。',
+            description: '原神・崩壊：スターレイル・ゼンレスゾーンゼロ・プチプラネットの新しい交換コードを Discord サーバーへ自動配信します。',
             setupHeader: '📌 基本セットアップ',
             setupSteps:
                 '1. `/setup` で通知チャンネル・各ゲームの通知ロール・自動送信を設定します。\n' +
                 '2. 必要に応じて詳細設定を行います：\n' +
+                '   • `/setupgame` — プチプラネットなどの単一ゲームのロール・スレッド・通知を登録／更新\n' +
                 '   • `/livestreamcodesetup` — 予告番組（生放送）コード用の専用チャンネルを設定\n' +
                 '   • `/setupthread` — ゲームごとにフォーラムスレッドへ振り分け\n' +
                 '   • `/favgames` — 通知を受け取るゲームを絞り込み\n' +
@@ -159,6 +163,7 @@ module.exports = {
             commandsHeader: '📋 コマンド一覧',
             commandsList:
                 '• `/setup` — 通知チャンネル・ロール・自動送信の初期設定\n' +
+                '• `/setupgame` — 単一ゲームのロール・フォーラムスレッド・通知オン／オフを登録・設定\n' +
                 '• `/livestreamcodesetup` — 生放送コード専用チャンネル・予告通知の設定\n' +
                 '• `/setupthread` — 各ゲームの投稿先フォーラムスレッドを設定\n' +
                 '• `/autosendoptions` — メインチャンネル／スレッドの投稿先を切り替え\n' +
@@ -177,7 +182,7 @@ module.exports = {
             tipsHeader: '💡 ポイント',
             tipsList:
                 '• 新着コードは5分おき、および予告番組の配信中に自動チェックされます。\n' +
-                '• 通知内のリンクを開くと、コードが自動入力された状態で公式交換ページへ移動します。\n' +
+                '• 通知内のリンクを開くと、コードが自動入力された状態で公式交換ページへ移動します（プチプラネットはゲーム内から交換）。\n' +
                 '• 通知が届かない場合は `/checkchannels` でBotの権限を確認してください。',
             footer: 'HoYo Code Sender',
             error: 'ヘルプ情報の読み込みに失敗しました。'
@@ -198,7 +203,7 @@ module.exports = {
         },
         about: {
             title: 'HoYo Code Sender について',
-            description: 'HoYoverse タイトル（原神・崩壊：スターレイル・ゼンレスゾーンゼロ）の交換コードを自動配信する Discord Bot です。',
+            description: 'HoYoverse タイトル（原神・崩壊：スターレイル・ゼンレスゾーンゼロ・プチプラネット）の交換コードを自動配信する Discord Bot です。',
             links: 'リンク',
             version: 'バージョン',
             sourceCode: 'ソースコード',
@@ -249,6 +254,24 @@ module.exports = {
                 notThread: '選択されたチャンネルはスレッドではありません。フォーラムスレッドを選択してください。',
                 noPermission: '指定されたスレッドでメッセージを送信する権限がありません。',
                 general: 'スレッドへのコード送信中にエラーが発生しました。'
+            }
+        },
+        setupgame: {
+            noPermission: 'このコマンドを実行するには管理者権限が必要です。',
+            invalidGame: '指定されたゲームはサポートされていません。',
+            noSetup: '通知チャンネルがまだ設定されていません。先に `/setup` を実行するか、フォーラム `thread` を指定してください。',
+            successTitle: '{game} の設定を保存しました',
+            success: '**{game}** の通知設定を更新しました。',
+            statusHeader: '🔔 通知ステータス',
+            roleHeader: '🎭 メンションロール',
+            destinationHeader: '📣 通知先',
+            notSet: '未設定',
+            tipHeader: '💡 動作テスト',
+            tipText: '`/demoautosend` で **{game}** を選ぶとすぐにテスト通知を確認できます。',
+            error: {
+                notThread: '選択されたチャンネルはフォーラムスレッドではありません。',
+                noThreadPermission: '選択されたスレッドでチャンネル閲覧・スレッド送信・埋め込みリンクのいずれかの権限が不足しています。',
+                general: 'ゲーム設定の更新に失敗しました。'
             }
         },
         setupthread: {
@@ -309,7 +332,8 @@ module.exports = {
             expires: '有効期限',
             unknownExpiry: '不明',
             redeemHere: '交換リンク',
-            redeem: 'コードを入力する'
+            redeem: 'コードを入力する',
+            redeemInGame: 'ゲーム内: 設定 → アカウント → 交換コード'
         },
         announcement: {
             content: '📢 **{game} 予告番組のお知らせ**',

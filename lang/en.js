@@ -2,7 +2,8 @@ module.exports = {
     games: {
         genshin: 'Genshin Impact',
         hkrpg: 'Honkai: Star Rail',
-        nap: 'Zenless Zone Zero'
+        nap: 'Zenless Zone Zero',
+        hyg: 'Petit Planet'
     },
     common: {
         enabled: 'ENABLED',
@@ -40,6 +41,7 @@ module.exports = {
             reward: 'Reward: {reward}',
             status: 'Status: {status}',
             redeemButton: 'Click to Redeem',
+            redeemInGame: 'In-game: Settings → Account → Redemption Code',
             redeemHeader: 'Redeem Here',
             newCodes: 'New {game} Codes!',
             noReward: 'No reward specified',
@@ -56,6 +58,7 @@ module.exports = {
             genshinRole: 'Role for Genshin Impact notifications',
             hsrRole: 'Role for Honkai: Star Rail notifications',
             zzzRole: 'Role for Zenless Zone Zero notifications',
+            planetRole: 'Role for Petit Planet notifications',
             forumThreadHeader: '🧵 Forum Thread',
             forumThreadSuccess: '✅ Codes will also be posted to this thread.',
             forumThreadWarning: '⚠️ The selected forum thread is invalid or missing bot permissions, so it was skipped.',
@@ -101,7 +104,7 @@ module.exports = {
         postcode: {
             modalTitle: 'Post Redemption Codes',
             inputLabels: {
-                games: 'Game (genshin / hsr / zzz)',
+                games: 'Game (genshin / hsr / zzz / planet)',
                 code1: 'Code 1 (Required)',
                 code2: 'Code 2 (Optional)',
                 code3: 'Code 3 (Optional)',
@@ -113,7 +116,7 @@ module.exports = {
             noPermission: 'You need Administrator permission to use this command.',
             embedTitle: 'New {game} Redemption Codes',
             embedDescription: 'New redemption codes posted for {game}.',
-            invalidGame: 'Invalid game. Use `genshin`, `hsr`, or `zzz`.',
+            invalidGame: 'Invalid game. Use `genshin`, `hsr`, `zzz`, or `planet`.',
             noCode: 'Enter at least one code.',
             messageLabel: 'Note',
             redeemButton: 'Click to Redeem',
@@ -147,11 +150,12 @@ module.exports = {
         },
         help: {
             title: 'HoYo Code Sender Help',
-            description: 'Automatically delivers Genshin Impact, Honkai: Star Rail, and Zenless Zone Zero redemption codes to your Discord server.',
+            description: 'Automatically delivers Genshin Impact, Honkai: Star Rail, Zenless Zone Zero, and Petit Planet redemption codes to your Discord server.',
             setupHeader: '📌 Quick Setup',
             setupSteps:
                 '1. Run `/setup` to choose a notification channel, game roles, and auto-send status.\n' +
                 '2. Optional customization:\n' +
+                '   • `/setupgame` — Register or update a single game (e.g. Petit Planet) with its own role, thread, and toggle\n' +
                 '   • `/livestreamcodesetup` — Set a separate channel for Special Program livestream codes\n' +
                 '   • `/setupthread` — Route each game into its own forum thread\n' +
                 '   • `/favgames` — Choose which games to receive\n' +
@@ -159,6 +163,7 @@ module.exports = {
             commandsHeader: '📋 Commands',
             commandsList:
                 '• `/setup` — Configure main channel, roles, and auto-send\n' +
+                '• `/setupgame` — Register or configure a single game (role, forum thread, toggle)\n' +
                 '• `/livestreamcodesetup` — Set a separate channel or toggle livestream announcements\n' +
                 '• `/setupthread` — Assign forum threads per game\n' +
                 '• `/autosendoptions` — Choose main channel, threads, or both\n' +
@@ -177,14 +182,14 @@ module.exports = {
             tipsHeader: '💡 Notes',
             tipsList:
                 '• New codes are checked every 5 minutes and during Special Program livestreams.\n' +
-                '• Direct HoYoLAB redemption links pre-fill the code automatically.\n' +
+                '• Direct HoYoLAB redemption links pre-fill the code automatically (Petit Planet codes redeem in-game).\n' +
                 '• Run `/checkchannels` anytime to verify bot permissions.',
             footer: 'HoYo Code Sender',
             error: 'Could not load help information.'
         },
         about: {
             title: 'About HoYo Code Sender',
-            description: 'Discord bot that automatically delivers new Genshin Impact, Honkai: Star Rail, and Zenless Zone Zero redemption codes from HoYoverse.',
+            description: 'Discord bot that automatically delivers new Genshin Impact, Honkai: Star Rail, Zenless Zone Zero, and Petit Planet redemption codes from HoYoverse.',
             version: 'Version',
             sourceCode: 'Source Code',
             inviteLink: 'Invite Link',
@@ -250,6 +255,24 @@ module.exports = {
                 general: 'Failed to send codes to the thread.'
             }
         },
+        setupgame: {
+            noPermission: 'You need Administrator permission to use this command.',
+            invalidGame: 'Selected game is not supported.',
+            noSetup: 'No notification channel is configured yet. Run `/setup` first, or specify a forum `thread`.',
+            successTitle: '{game} Configured',
+            success: 'Updated notification settings for **{game}**.',
+            statusHeader: '🔔 Notifications',
+            roleHeader: '🎭 Ping Role',
+            destinationHeader: '📣 Destination',
+            notSet: 'Not set',
+            tipHeader: '💡 Test Your Setup',
+            tipText: 'Run `/demoautosend` and select **{game}** to send a sample notification.',
+            error: {
+                notThread: 'The selected channel is not a forum thread.',
+                noThreadPermission: 'Missing View Channel, Send Messages in Threads, or Embed Links permission in the selected thread.',
+                general: 'Failed to configure game settings.'
+            }
+        },
         setupthread: {
             noPermission: 'You need Administrator permission to use this command.',
             success: '✅ Forum threads configured. New codes will be posted to each game\'s dedicated thread.',
@@ -308,7 +331,8 @@ module.exports = {
             expires: 'Expires',
             unknownExpiry: 'Unknown',
             redeemHere: 'Redeem Here',
-            redeem: 'Click to Redeem'
+            redeem: 'Click to Redeem',
+            redeemInGame: 'In-game: Settings → Account → Redemption Code'
         },
         announcement: {
             content: '📢 **{game} Livestream Announcement**',
