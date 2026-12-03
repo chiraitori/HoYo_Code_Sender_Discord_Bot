@@ -7,7 +7,7 @@ const {
   claimAnnouncementTarget,
   releaseAnnouncementTarget,
   completeAnnouncementTarget
-} = require('../utils/livestreamAnnouncement');
+} = require('../utils/livestream/livestreamAnnouncement');
 
 test('announcements use default-on settings for legacy guilds', () => {
   const targets = getAnnouncementTargets([

@@ -7,7 +7,7 @@ const {
   isTrackingPastDistributionWindow,
   isLivestreamCodeExpired,
   getActiveLivestreamCodes
-} = require('../utils/livestreamWindow');
+} = require('../utils/livestream/livestreamWindow');
 
 test('closes livestream tracking after its distribution window', () => {
   const now = 1_000_000;

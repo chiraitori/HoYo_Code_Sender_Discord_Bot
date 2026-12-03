@@ -10,7 +10,7 @@ const {
     getCodesApiUrl,
     getWebRedeemUrl,
     formatCodeRedeemAction
-} = require('../utils/games');
+} = require('../utils/games/games');
 
 test('normalizes Petit Planet aliases to hyg (DB) and planet (short)', () => {
     for (const alias of ['hyg', 'planet', 'petitplanet', 'Petit Planet', 'ptpl', 'pp']) {

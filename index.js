@@ -3,7 +3,7 @@
 require('dotenv').config();
 const path = require('path');
 const { ShardingManager, fetchRecommendedShardCount } = require('discord.js');
-const { ShardSupervisor } = require('./utils/ShardSupervisor');
+const { ShardSupervisor } = require('./utils/bot/ShardSupervisor');
 
 const TOKEN = process.env.DISCORD_TOKEN;
 if (!TOKEN) {
@@ -11,7 +11,7 @@ if (!TOKEN) {
     process.exit(1);
 }
 
-const manager = new ShardingManager(path.join(__dirname, 'utils', 'bot.js'), {
+const manager = new ShardingManager(path.join(__dirname, 'utils', 'bot', 'bot.js'), {
     token: TOKEN,
     totalShards: 'auto',
     respawn: true

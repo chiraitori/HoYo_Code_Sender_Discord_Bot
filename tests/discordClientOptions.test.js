@@ -5,7 +5,7 @@ const {
     cacheLimits,
     createDiscordClientOptions,
     sweepers
-} = require('../utils/discordClientOptions');
+} = require('../utils/discord/discordClientOptions');
 
 function createCache(managerName) {
     const options = createDiscordClientOptions();

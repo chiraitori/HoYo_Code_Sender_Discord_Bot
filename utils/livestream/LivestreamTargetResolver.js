@@ -1,8 +1,8 @@
 'use strict';
 
-const { defaultGameCatalog } = require('../games');
-const { getLatestGuildRecords } = require('../guildRecords');
-const { shouldSendGameNotifications } = require('../notificationPreferences');
+const { defaultGameCatalog } = require('../games/games');
+const { getLatestGuildRecords } = require('../guild/guildRecords');
+const { shouldSendGameNotifications } = require('../guild/notificationPreferences');
 
 function normalizeId(value) {
     return typeof value === 'string' ? value.trim() : '';

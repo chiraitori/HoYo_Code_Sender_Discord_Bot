@@ -6,7 +6,7 @@ const { GuildConfigStore } = require('../utils/commands/GuildConfigStore');
 const Config = require('../models/Config');
 const Settings = require('../models/Settings');
 const Language = require('../models/Language');
-const languageManager = require('../utils/language');
+const languageManager = require('../utils/games/language');
 
 class DeleteSetupCommand extends BaseCommand {
     constructor({

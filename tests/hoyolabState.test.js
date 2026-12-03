@@ -18,8 +18,8 @@ require.cache[trackingPath] = {
   },
 };
 
-delete require.cache[require.resolve('../utils/hoyolabAPI')];
-const { getState, parseAndSaveCodes } = require('../utils/hoyolabAPI');
+delete require.cache[require.resolve('../utils/games/hoyolabAPI')];
+const { getState, parseAndSaveCodes } = require('../utils/games/hoyolabAPI');
 
 test.beforeEach(() => {
   trackingDocument = null;

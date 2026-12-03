@@ -5,7 +5,7 @@ const {
   getLatestGuildRecords,
   countDuplicateGuildRecords,
   removeOtherGuildRecords
-} = require('../utils/guildRecords');
+} = require('../utils/guild/guildRecords');
 
 test('keeps the newest row for each guild', () => {
   assert.deepStrictEqual(getLatestGuildRecords([

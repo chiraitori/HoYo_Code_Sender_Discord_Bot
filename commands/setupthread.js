@@ -5,8 +5,8 @@ const { BaseCommand, ThreadValidator } = require('../utils/commands/BaseCommand'
 const { GuildConfigStore } = require('../utils/commands/GuildConfigStore');
 const Config = require('../models/Config');
 const Settings = require('../models/Settings');
-const { removeOtherGuildRecords } = require('../utils/guildRecords');
-const { defaultGameCatalog } = require('../utils/games');
+const { removeOtherGuildRecords } = require('../utils/guild/guildRecords');
+const { defaultGameCatalog } = require('../utils/games/games');
 
 class SetupThreadCommand extends BaseCommand {
     constructor({

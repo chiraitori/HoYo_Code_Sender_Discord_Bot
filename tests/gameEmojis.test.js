@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { GAME_EMOJIS, formatGameTitle } = require('../utils/gameEmojis');
+const { GAME_EMOJIS, formatGameTitle } = require('../utils/games/gameEmojis');
 
 test('uses the same custom game emojis as regular code notifications', () => {
   assert.deepStrictEqual(GAME_EMOJIS, {

@@ -1,14 +1,14 @@
 const { EmbedBuilder, PermissionFlagsBits } = require('discord.js');
-const Config = require('../models/Config');
-const Settings = require('../models/Settings');
-const Language = require('../models/Language');
-const LivestreamTracking = require('../models/LivestreamTracking');
-const { sendChannelMessage } = require('./discordMessageSender');
-const languageManager = require('./language');
-const { getKnownGuildIds } = require('./clusterGuilds');
-const { shouldSendGameNotifications } = require('./notificationPreferences');
-const { getLatestGuildRecords } = require('./guildRecords');
-const { formatGameTitle } = require('./gameEmojis');
+const Config = require('../../models/Config');
+const Settings = require('../../models/Settings');
+const Language = require('../../models/Language');
+const LivestreamTracking = require('../../models/LivestreamTracking');
+const { sendChannelMessage } = require('../discord/discordMessageSender');
+const languageManager = require('../games/language');
+const { getKnownGuildIds } = require('../bot/clusterGuilds');
+const { shouldSendGameNotifications } = require('../guild/notificationPreferences');
+const { getLatestGuildRecords } = require('../guild/guildRecords');
+const { formatGameTitle } = require('../games/gameEmojis');
 
 /**
  * Announcement system for Special Program detection

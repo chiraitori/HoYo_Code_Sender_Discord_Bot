@@ -6,7 +6,7 @@ const {
   getSharedCodeDeliveryIds,
   getPendingCodeDeliveries,
   getCodeDeliveryProgress
-} = require('../utils/livestreamDeliveryState');
+} = require('../utils/livestream/livestreamDeliveryState');
 
 test('migrates old target progress for only the codes known at that time', () => {
   assert.deepStrictEqual(

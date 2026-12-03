@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { getRoleMention } = require('../utils/roleMention');
+const { getRoleMention } = require('../utils/guild/roleMention');
 
 test('includes a configured role in content and allowed mentions', () => {
   assert.deepStrictEqual(getRoleMention('role-a'), {

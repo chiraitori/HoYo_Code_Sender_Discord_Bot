@@ -1,14 +1,14 @@
 'use strict';
 
-const Code = require('../models/Code');
-const Config = require('../models/Config');
-const Settings = require('../models/Settings');
-const Language = require('../models/Language');
-const { CodeCatalogSyncService } = require('./delivery/CodeCatalogSyncService');
-const { DeliveryTargetResolver, inspectShardChannelPermissions } = require('./delivery/DeliveryTargetResolver');
-const { NotificationClaimStore } = require('./delivery/NotificationClaimStore');
-const { CodeEmbedBuilder } = require('./delivery/CodeEmbedBuilder');
-const { AutoCodeDispatcher, isDefiniteUnsentError } = require('./delivery/AutoCodeDispatcher');
+const Code = require('../../models/Code');
+const Config = require('../../models/Config');
+const Settings = require('../../models/Settings');
+const Language = require('../../models/Language');
+const { CodeCatalogSyncService } = require('./CodeCatalogSyncService');
+const { DeliveryTargetResolver, inspectShardChannelPermissions } = require('./DeliveryTargetResolver');
+const { NotificationClaimStore } = require('./NotificationClaimStore');
+const { CodeEmbedBuilder } = require('./CodeEmbedBuilder');
+const { AutoCodeDispatcher, isDefiniteUnsentError } = require('./AutoCodeDispatcher');
 
 const defaultSyncService = new CodeCatalogSyncService({ CodeModel: Code });
 const defaultTargetResolver = new DeliveryTargetResolver();

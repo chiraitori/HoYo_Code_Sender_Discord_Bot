@@ -5,7 +5,7 @@ const { BaseCommand } = require('../utils/commands/BaseCommand');
 const { GuildConfigStore } = require('../utils/commands/GuildConfigStore');
 const Config = require('../models/Config');
 const Settings = require('../models/Settings');
-const { removeOtherGuildRecords } = require('../utils/guildRecords');
+const { removeOtherGuildRecords } = require('../utils/guild/guildRecords');
 
 class LivestreamCodeSetupCommand extends BaseCommand {
     constructor({

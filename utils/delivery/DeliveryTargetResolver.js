@@ -1,7 +1,7 @@
 'use strict';
 
-const { defaultGameCatalog } = require('../games');
-const { broadcastEvalWhenReady } = require('../clusterGuilds');
+const { defaultGameCatalog } = require('../games/games');
+const { broadcastEvalWhenReady } = require('../bot/clusterGuilds');
 const { normalizeCodeKey } = require('./CodeCatalogSyncService');
 
 function normalizeId(value) {

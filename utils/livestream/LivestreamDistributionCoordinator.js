@@ -1,28 +1,28 @@
 'use strict';
 
 const { PermissionFlagsBits } = require('discord.js');
-const { defaultGameCatalog } = require('../games');
-const { GAME_EMOJIS } = require('../gameEmojis');
-const { getKnownGuildIds } = require('../clusterGuilds');
-const { getRoleMention } = require('../roleMention');
-const { countDuplicateGuildRecords } = require('../guildRecords');
-const { defaultMessageDispatcher } = require('../discordMessageSender');
-const defaultLanguageManager = require('../language');
+const { defaultGameCatalog } = require('../games/games');
+const { GAME_EMOJIS } = require('../games/gameEmojis');
+const { getKnownGuildIds } = require('../bot/clusterGuilds');
+const { getRoleMention } = require('../guild/roleMention');
+const { countDuplicateGuildRecords } = require('../guild/guildRecords');
+const { defaultMessageDispatcher } = require('../discord/discordMessageSender');
+const defaultLanguageManager = require('../games/language');
 const {
     getExpectedLivestreamCodeCount,
     getSummarySignature,
     isReadyForLivestreamSummary
-} = require('../livestreamSummaryState');
+} = require('./livestreamSummaryState');
 const {
     isTrackingPastDistributionWindow,
     getActiveLivestreamCodes
-} = require('../livestreamWindow');
+} = require('./livestreamWindow');
 const {
     getCodeDeliveryId,
     getLegacyCodeDeliveryIds,
     getPendingCodeDeliveries,
     getCodeDeliveryProgress
-} = require('../livestreamDeliveryState');
+} = require('./livestreamDeliveryState');
 const { normalizeId } = require('./LivestreamTargetResolver');
 
 const DEFINITE_UNSENT_DISCORD_CODES = new Set([10003, 10008, 50001, 50013, 50035, 50083]);

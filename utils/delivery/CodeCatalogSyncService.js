@@ -1,9 +1,9 @@
 'use strict';
 
 const axios = require('axios');
-const { defaultGameCatalog } = require('../games');
-const { enrichCodesWithHoyolabRewards } = require('../codeRewardEnricher');
-const { getHoyolabExchangeCodes, mergeExchangeCodes } = require('../hoyolabExchangeCodes');
+const { defaultGameCatalog } = require('../games/games');
+const { enrichCodesWithHoyolabRewards } = require('../games/codeRewardEnricher');
+const { getHoyolabExchangeCodes, mergeExchangeCodes } = require('../games/hoyolabExchangeCodes');
 
 const CURRENT_DELIVERY_VERSION = 2;
 

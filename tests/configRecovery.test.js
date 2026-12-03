@@ -6,7 +6,7 @@ const assert = require('node:assert');
 const {
   getCodeNotificationEvidence,
   buildRecoveredConfig
-} = require('../utils/configRecovery');
+} = require('../utils/guild/configRecovery');
 
 function message(overrides = {}) {
   return {

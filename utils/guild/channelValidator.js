@@ -1,7 +1,7 @@
 'use strict';
 
-const Settings = require('../models/Settings');
-const Config = require('../models/Config');
+const Settings = require('../../models/Settings');
+const Config = require('../../models/Config');
 
 /**
  * Validates Discord channel existence, sendability, and required bot permissions.

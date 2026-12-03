@@ -1,10 +1,10 @@
 'use strict';
 
 const { PermissionFlagsBits } = require('discord.js');
-const Config = require('../models/Config');
-const Settings = require('../models/Settings');
-const { broadcastEvalWhenReady } = require('./clusterGuilds');
-const { defaultGameCatalog } = require('./games');
+const Config = require('../../models/Config');
+const Settings = require('../../models/Settings');
+const { broadcastEvalWhenReady } = require('../bot/clusterGuilds');
+const { defaultGameCatalog } = require('../games/games');
 
 const GAME_PATTERNS = {
     genshin: /\bgenshin(?: impact)?\b/i,

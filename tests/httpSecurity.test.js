@@ -10,7 +10,7 @@ const {
     createDashboardApiLimiter,
     createServerActionLimiter,
     jsonBodyErrorHandler
-} = require('../utils/httpSecurity');
+} = require('../utils/security/httpSecurity');
 
 test('parseTrustProxy defaults safely to 1 hop and supports explicit overrides', () => {
     assert.strictEqual(parseTrustProxy(undefined), 1);

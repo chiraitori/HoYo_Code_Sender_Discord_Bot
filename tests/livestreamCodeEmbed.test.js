@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { buildCodesEmbed } = require('../utils/livestreamDistribution');
+const { buildCodesEmbed } = require('../utils/livestream/livestreamDistribution');
 
 test('livestream rewards use vertical fields and the centralized footer', async () => {
   const embed = await buildCodesEmbed('nap', {

@@ -1,6 +1,6 @@
 'use strict';
 
-const { OPT_IN_FILTERED_GAMES } = require('./games');
+const { OPT_IN_FILTERED_GAMES } = require('../games/games');
 
 function shouldSendGameNotifications(settings, game) {
     if (settings?.autoSendEnabled === false) {

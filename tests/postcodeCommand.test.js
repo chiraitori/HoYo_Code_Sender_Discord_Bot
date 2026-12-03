@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 test('utils/bot.js routes postcodeModal submissions to the postcode command', () => {
-  const botSource = fs.readFileSync(path.join(__dirname, '..', 'utils', 'bot.js'), 'utf8');
+  const botSource = fs.readFileSync(path.join(__dirname, '..', 'utils', 'bot', 'bot.js'), 'utf8');
   assert.ok(botSource.includes("interaction.customId === 'postcodeModal'"));
   assert.ok(botSource.includes("client.commands.get('postcode')"));
   assert.equal(botSource.includes("interaction.customId === 'redeemModal'"), false);
@@ -31,7 +31,7 @@ test('postcode command normalizes nap/hkrpg aliases and uses official ZZZ redemp
     }
   };
 
-  const languageManager = require('../utils/language');
+  const languageManager = require('../utils/games/language');
   languageManager.languageCache.set('123456789012345678', {
     language: 'en',
     timestamp: Date.now()
@@ -111,7 +111,7 @@ test('postcode command accepts Petit Planet aliases and renders in-game redeem g
     }
   };
 
-  const languageManager = require('../utils/language');
+  const languageManager = require('../utils/games/language');
   languageManager.languageCache.set('123456789012345678', {
     language: 'en',
     timestamp: Date.now()

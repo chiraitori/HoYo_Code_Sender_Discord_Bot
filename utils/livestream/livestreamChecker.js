@@ -1,11 +1,11 @@
 'use strict';
 
-const LivestreamTracking = require('../models/LivestreamTracking');
-const Code = require('../models/Code');
-const hoyolabApi = require('./hoyolabAPI');
+const LivestreamTracking = require('../../models/LivestreamTracking');
+const Code = require('../../models/Code');
+const hoyolabApi = require('../games/hoyolabAPI');
 const distributor = require('./livestreamDistribution');
 const announcementService = require('./livestreamAnnouncement');
-const { LivestreamCheckerService } = require('./livestream/LivestreamCheckerService');
+const { LivestreamCheckerService } = require('./LivestreamCheckerService');
 
 const defaultLivestreamChecker = new LivestreamCheckerService({
     TrackingModel: LivestreamTracking,

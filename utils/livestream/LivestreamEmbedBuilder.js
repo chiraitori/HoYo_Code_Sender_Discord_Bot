@@ -2,9 +2,9 @@
 
 const axios = require('axios');
 const { EmbedBuilder } = require('discord.js');
-const { defaultGameCatalog } = require('../games');
-const { formatGameTitle } = require('../gameEmojis');
-const defaultLanguageManager = require('../language');
+const { defaultGameCatalog } = require('../games/games');
+const { formatGameTitle } = require('../games/gameEmojis');
+const defaultLanguageManager = require('../games/language');
 
 /**
  * Fetches HoYoLAB event banners and builds localized Special Program livestream embeds.

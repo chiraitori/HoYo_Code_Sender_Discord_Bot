@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const Language = require('../models/Language');
+const Language = require('../../models/Language');
 const { translateRewardWithAi } = require('./aiRewardTranslator');
 
 class LanguageManager {
@@ -12,7 +12,7 @@ class LanguageManager {
     }
 
     loadLanguages() {
-        const langPath = path.join(__dirname, '../lang');
+        const langPath = path.join(__dirname, '../../lang');
         const langFiles = fs.readdirSync(langPath).filter(file => file.endsWith('.js'));
 
         for (const file of langFiles) {

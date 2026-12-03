@@ -6,7 +6,7 @@ const {
     createSelfMaintenance,
     getSelfMaintenanceConfig,
     shouldRunConfigRecovery
-} = require('../utils/selfMaintenance');
+} = require('../utils/bot/selfMaintenance');
 
 function createClient({ ready = true, wsStatus = 0, ping = 42 } = {}) {
     return {

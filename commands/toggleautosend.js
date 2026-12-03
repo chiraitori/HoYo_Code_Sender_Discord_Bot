@@ -4,7 +4,7 @@ const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const { BaseCommand } = require('../utils/commands/BaseCommand');
 const { GuildConfigStore } = require('../utils/commands/GuildConfigStore');
 const Settings = require('../models/Settings');
-const { removeOtherGuildRecords } = require('../utils/guildRecords');
+const { removeOtherGuildRecords } = require('../utils/guild/guildRecords');
 
 class ToggleAutoSendCommand extends BaseCommand {
     constructor({

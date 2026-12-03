@@ -3,7 +3,7 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { BaseCommand } = require('../utils/commands/BaseCommand');
 const { GuildConfigStore } = require('../utils/commands/GuildConfigStore');
-const { validateChannel } = require('../utils/channelValidator');
+const { validateChannel } = require('../utils/guild/channelValidator');
 const Config = require('../models/Config');
 
 class CheckChannelsCommand extends BaseCommand {

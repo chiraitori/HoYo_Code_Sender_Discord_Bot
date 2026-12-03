@@ -10,7 +10,7 @@ const {
   fetchYoutubeLivestreams,
   isYoutubeHtmlRateLimited,
   parseYoutubeFeed
-} = require('../utils/youtubeLivestreamTracker');
+} = require('../utils/livestream/youtubeLivestreamTracker');
 
 test('decodes one layer of standard XML entities', () => {
   assert.strictEqual(

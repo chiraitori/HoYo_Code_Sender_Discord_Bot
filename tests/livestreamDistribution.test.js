@@ -8,7 +8,7 @@ const {
   claimLivestreamDeliveryTarget,
   releaseLivestreamDeliveryTarget,
   completeLivestreamDeliveryTarget
-} = require('../utils/livestreamDistribution');
+} = require('../utils/livestream/livestreamDistribution');
 
 test('uses the livestream channel when one is configured', () => {
   const targets = getDeliveryTargets([

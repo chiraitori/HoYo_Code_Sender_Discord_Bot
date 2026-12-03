@@ -46,7 +46,7 @@ function flattenDot(obj) {
   return out;
 }
 
-const { validateChannel } = require('../utils/channelValidator');
+const { validateChannel } = require('../utils/guild/channelValidator');
 
 // --- Mock Discord client / guild / channel builders ---
 function makeClient({ guild, guildFetchThrows = false } = {}) {

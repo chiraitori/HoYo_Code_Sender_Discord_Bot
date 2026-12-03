@@ -1,12 +1,12 @@
 const axios = require('axios');
-const LivestreamTracking = require('../models/LivestreamTracking');
+const LivestreamTracking = require('../../models/LivestreamTracking');
 const { parseIconBonuses } = require('./rewardIconParser');
-const { getLegacyCodeDeliveryIds } = require('./livestreamDeliveryState');
-const { isTrackingPastDistributionWindow } = require('./livestreamWindow');
+const { getLegacyCodeDeliveryIds } = require('../livestream/livestreamDeliveryState');
+const { isTrackingPastDistributionWindow } = require('../livestream/livestreamWindow');
 const {
     EXPECTED_LIVE_CODES,
     getExpectedLivestreamCodeCount
-} = require('./livestreamSummaryState');
+} = require('../livestream/livestreamSummaryState');
 
 /**
  * Hoyolab API Client for Livestream Codes

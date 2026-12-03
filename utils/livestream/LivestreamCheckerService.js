@@ -1,12 +1,12 @@
 'use strict';
 
 const { EmbedBuilder } = require('discord.js');
-const { defaultGameCatalog } = require('../games');
+const { defaultGameCatalog } = require('../games/games');
 const {
     getDistributionWindowSeconds,
     isTrackingPastDistributionWindow,
     getActiveLivestreamCodes
-} = require('../livestreamWindow');
+} = require('./livestreamWindow');
 
 const DEFAULT_CHECK_INTERVAL_MS = 3 * 60 * 1000;
 const ANNOUNCEMENT_MIN_LEAD_SECONDS = 5 * 60;

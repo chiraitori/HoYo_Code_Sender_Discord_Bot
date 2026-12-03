@@ -5,7 +5,7 @@ const {
   getValidatedLanguage, getValidatedConfigPatch,
   getValidatedSettingsPatch, configPatchBelongsToGuild,
   getValidatedTestPayload, getValidatedPostCodePayload
-} = require('../utils/dashboardInput');
+} = require('../utils/security/dashboardInput');
 
 test('returns internal literals for supported dashboard languages', () => {
   assert.strictEqual(getValidatedLanguage('en'), 'en');

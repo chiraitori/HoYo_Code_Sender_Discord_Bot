@@ -1,7 +1,7 @@
-const Config = require('../models/Config');
-const Settings = require('../models/Settings');
-const Language = require('../models/Language');
-const languageManager = require('./language');
+const Config = require('../../models/Config');
+const Settings = require('../../models/Settings');
+const Language = require('../../models/Language');
+const languageManager = require('../games/language');
 const { removeOtherGuildRecords } = require('./guildRecords');
 
 /**

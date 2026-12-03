@@ -1,6 +1,6 @@
 // utils/welcome.js
 const { EmbedBuilder, PermissionFlagsBits } = require('discord.js');
-const languageManager = require('./language');
+const languageManager = require('../games/language');
 
 /**
  * Send a welcome message when the bot joins a new guild

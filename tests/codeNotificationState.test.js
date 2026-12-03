@@ -10,7 +10,7 @@ const {
   getCodeDeliveryTargets,
   inspectShardChannelPermissions,
   isDefiniteUnsentError
-} = require('../utils/autoCodeSend');
+} = require('../utils/delivery/autoCodeSend');
 
 const activeCode = {
   game: 'nap',

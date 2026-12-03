@@ -17,21 +17,21 @@ stub('../models/LivestreamTracking', {
   }
 });
 stub('../models/Code', { bulkWrite: async () => { calls.push('save'); } });
-stub('../utils/hoyolabAPI', {
+stub('../utils/games/hoyolabAPI', {
   getState: async () => state,
   getStateName: () => 'test',
   fetchLivestreamCodes: async () => { calls.push('fetch'); return apiResponse; },
   parseAndSaveCodes: async () => { calls.push('parse'); return true; }
 });
-stub('../utils/livestreamDistribution', {
+stub('../utils/livestream/livestreamDistribution', {
   distributeIfReady: async () => { calls.push('distribute'); },
   summarizeIfReady: async (client, tracking) => { calls.push('summary'); assert.equal(tracking, row); }
 });
-stub('../utils/livestreamAnnouncement', {
+stub('../utils/livestream/livestreamAnnouncement', {
   sendAnnouncement: async () => { throw new Error('Should not announce during live'); },
   wasAnnouncementSentForBot: () => true
 });
-const { checkGame } = require('../utils/livestreamChecker');
+const { checkGame } = require('../utils/livestream/livestreamChecker');
 const client = { user: { id: 'bot-a' } };
 
 test.beforeEach(() => {

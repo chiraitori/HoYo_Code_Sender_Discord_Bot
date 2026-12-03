@@ -13,8 +13,8 @@ const {
 const { BaseCommand } = require('../utils/commands/BaseCommand');
 const { GuildConfigStore } = require('../utils/commands/GuildConfigStore');
 const Config = require('../models/Config');
-const { getRoleMention } = require('../utils/roleMention');
-const { defaultGameCatalog } = require('../utils/games');
+const { getRoleMention } = require('../utils/guild/roleMention');
+const { defaultGameCatalog } = require('../utils/games/games');
 
 class PostCodeCommand extends BaseCommand {
     constructor({

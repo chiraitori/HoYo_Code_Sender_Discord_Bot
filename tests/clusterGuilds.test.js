@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { getKnownGuildIds } = require('../utils/clusterGuilds');
+const { getKnownGuildIds } = require('../utils/bot/clusterGuilds');
 
 test('uses local guild cache when the client is not sharded', async () => {
   const client = {

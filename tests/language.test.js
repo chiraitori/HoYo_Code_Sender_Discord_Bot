@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const languageManager = require('../utils/language');
+const languageManager = require('../utils/games/language');
 
 test('getStringFromPath resolves a nested dotted key', () => {
   const result = languageManager.getStringFromPath(

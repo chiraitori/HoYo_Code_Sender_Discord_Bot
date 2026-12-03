@@ -3,7 +3,7 @@ const assert = require('node:assert');
 
 const {
   shouldSendGameNotifications
-} = require('../utils/notificationPreferences');
+} = require('../utils/guild/notificationPreferences');
 
 test('sends all games when settings do not exist', () => {
   assert.strictEqual(shouldSendGameNotifications(undefined, 'genshin'), true);

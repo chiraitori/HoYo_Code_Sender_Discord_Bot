@@ -1,11 +1,11 @@
 'use strict';
 
-const Config = require('../models/Config');
-const Settings = require('../models/Settings');
-const { broadcastEvalWhenReady } = require('./clusterGuilds');
+const Config = require('../../models/Config');
+const Settings = require('../../models/Settings');
+const { broadcastEvalWhenReady } = require('../bot/clusterGuilds');
 const { shouldSendGameNotifications } = require('./notificationPreferences');
 const { getLatestGuildRecords } = require('./guildRecords');
-const { defaultGameCatalog } = require('./games');
+const { defaultGameCatalog } = require('../games/games');
 
 const ROLE_FIELDS = defaultGameCatalog.getRoleFieldMap();
 

@@ -7,7 +7,7 @@ const {
     createEdgeSecretMiddleware,
     createDashboardAuthMiddleware,
     timingSafeEqualString
-} = require('../utils/dashboardBridge');
+} = require('../utils/security/dashboardBridge');
 
 function createMockRes() {
     const headers = {};

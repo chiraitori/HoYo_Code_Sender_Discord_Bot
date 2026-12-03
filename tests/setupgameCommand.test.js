@@ -7,7 +7,7 @@ const { ChannelType } = require('discord.js');
 test('setupgame registers Petit Planet role, thread, and opt-in flag without overwriting other games', async () => {
     const configPath = require.resolve('../models/Config');
     const settingsPath = require.resolve('../models/Settings');
-    const guildRecordsPath = require.resolve('../utils/guildRecords');
+    const guildRecordsPath = require.resolve('../utils/guild/guildRecords');
     const setupgamePath = require.resolve('../commands/setupgame');
 
     const prevConfig = require.cache[configPath];
@@ -74,7 +74,7 @@ test('setupgame registers Petit Planet role, thread, and opt-in flag without ove
         }
     };
 
-    const languageManager = require('../utils/language');
+    const languageManager = require('../utils/games/language');
     languageManager.languageCache.set('123456789012345678', {
         language: 'en',
         timestamp: Date.now()

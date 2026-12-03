@@ -1,14 +1,14 @@
 'use strict';
 
 const { EmbedBuilder, PermissionFlagsBits } = require('discord.js');
-const { getKnownGuildIds } = require('../clusterGuilds');
-const { shouldSendGameNotifications } = require('../notificationPreferences');
-const { getRoleMention } = require('../roleMention');
-const { reconcileConfiguredRoles } = require('../configuredRoles');
-const { getLatestGuildRecords, countDuplicateGuildRecords } = require('../guildRecords');
-const { defaultMessageDispatcher } = require('../discordMessageSender');
-const defaultLanguageManager = require('../language');
-const { defaultGameCatalog } = require('../games');
+const { getKnownGuildIds } = require('../bot/clusterGuilds');
+const { shouldSendGameNotifications } = require('../guild/notificationPreferences');
+const { getRoleMention } = require('../guild/roleMention');
+const { reconcileConfiguredRoles } = require('../guild/configuredRoles');
+const { getLatestGuildRecords, countDuplicateGuildRecords } = require('../guild/guildRecords');
+const { defaultMessageDispatcher } = require('../discord/discordMessageSender');
+const defaultLanguageManager = require('../games/language');
+const { defaultGameCatalog } = require('../games/games');
 
 const DELIVERY_BATCH_SIZE = 40;
 const DEFINITE_UNSENT_DISCORD_CODES = new Set([10003, 10008, 50001, 50013, 50035, 50083]);

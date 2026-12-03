@@ -3,9 +3,9 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { BaseCommand } = require('../utils/commands/BaseCommand');
 const { GuildConfigStore } = require('../utils/commands/GuildConfigStore');
-const { validateChannel } = require('../utils/channelValidator');
-const { removeOtherGuildRecords } = require('../utils/guildRecords');
-const { defaultGameCatalog } = require('../utils/games');
+const { validateChannel } = require('../utils/guild/channelValidator');
+const { removeOtherGuildRecords } = require('../utils/guild/guildRecords');
+const { defaultGameCatalog } = require('../utils/games/games');
 const Config = require('../models/Config');
 const Settings = require('../models/Settings');
 

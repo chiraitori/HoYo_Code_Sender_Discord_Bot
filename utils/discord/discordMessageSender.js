@@ -2,7 +2,7 @@
 
 const crypto = require('crypto');
 const { Routes, ShardClientUtil } = require('discord.js');
-const { waitForShardsReady } = require('./clusterGuilds');
+const { waitForShardsReady } = require('../bot/clusterGuilds');
 
 const DISCORD_NONCE_MAX_LENGTH = 25;
 

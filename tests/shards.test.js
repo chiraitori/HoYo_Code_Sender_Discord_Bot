@@ -5,7 +5,7 @@ const {
   normalizeShardIds,
   getShardIdsFromEnv,
   shouldRunPrimaryServices
-} = require('../utils/shards');
+} = require('../utils/bot/shards');
 
 test('normalizes the single shard id used by Discord.js ShardingManager', () => {
   assert.deepStrictEqual(normalizeShardIds('0'), [0]);

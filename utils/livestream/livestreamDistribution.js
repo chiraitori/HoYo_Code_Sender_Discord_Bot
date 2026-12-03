@@ -1,16 +1,16 @@
 'use strict';
 
-const Config = require('../models/Config');
-const Settings = require('../models/Settings');
-const Code = require('../models/Code');
-const Language = require('../models/Language');
-const LivestreamTracking = require('../models/LivestreamTracking');
-const { getState } = require('./hoyolabAPI');
-const { reconcileConfiguredRoles } = require('./configuredRoles');
-const { LivestreamClaimStore } = require('./livestream/LivestreamClaimStore');
-const { LivestreamTargetResolver } = require('./livestream/LivestreamTargetResolver');
-const { LivestreamEmbedBuilder } = require('./livestream/LivestreamEmbedBuilder');
-const { LivestreamDistributionCoordinator } = require('./livestream/LivestreamDistributionCoordinator');
+const Config = require('../../models/Config');
+const Settings = require('../../models/Settings');
+const Code = require('../../models/Code');
+const Language = require('../../models/Language');
+const LivestreamTracking = require('../../models/LivestreamTracking');
+const { getState } = require('../games/hoyolabAPI');
+const { reconcileConfiguredRoles } = require('../guild/configuredRoles');
+const { LivestreamClaimStore } = require('./LivestreamClaimStore');
+const { LivestreamTargetResolver } = require('./LivestreamTargetResolver');
+const { LivestreamEmbedBuilder } = require('./LivestreamEmbedBuilder');
+const { LivestreamDistributionCoordinator } = require('./LivestreamDistributionCoordinator');
 
 const defaultClaimStore = new LivestreamClaimStore({ TrackingModel: LivestreamTracking });
 const defaultTargetResolver = new LivestreamTargetResolver();

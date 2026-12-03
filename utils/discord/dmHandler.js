@@ -1,5 +1,5 @@
 const { MessageFlags } = require('discord.js');
-const languageManager = require('./language');
+const languageManager = require('../games/language');
 
 /**
  * Check if interaction is in DMs and send appropriate response for guild-only commands

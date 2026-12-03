@@ -32,7 +32,7 @@ class GuildConfigStore {
     }
 
     get removeOthers() {
-        return this.cleanupDuplicates || require('../guildRecords').removeOtherGuildRecords;
+        return this.cleanupDuplicates || require('../guild/guildRecords').removeOtherGuildRecords;
     }
 
     async findLatestConfig(guildId) {

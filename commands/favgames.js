@@ -3,9 +3,9 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { BaseCommand } = require('../utils/commands/BaseCommand');
 const { GuildConfigStore } = require('../utils/commands/GuildConfigStore');
-const { defaultGameCatalog } = require('../utils/games');
+const { defaultGameCatalog } = require('../utils/games/games');
 const Settings = require('../models/Settings');
-const { removeOtherGuildRecords } = require('../utils/guildRecords');
+const { removeOtherGuildRecords } = require('../utils/guild/guildRecords');
 
 class FavGamesCommand extends BaseCommand {
     constructor({

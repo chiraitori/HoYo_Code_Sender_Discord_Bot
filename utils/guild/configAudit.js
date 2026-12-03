@@ -1,8 +1,8 @@
 'use strict';
 
-const Config = require('../models/Config');
-const Settings = require('../models/Settings');
-const { getKnownGuildIds } = require('./clusterGuilds');
+const Config = require('../../models/Config');
+const Settings = require('../../models/Settings');
+const { getKnownGuildIds } = require('../bot/clusterGuilds');
 
 function getGuildConfigurationGaps(knownGuildIds, configs = [], settings = []) {
     const connected = new Set(knownGuildIds || []);

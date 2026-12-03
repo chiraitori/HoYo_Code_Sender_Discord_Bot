@@ -3,8 +3,8 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
-const authMiddleware = require('../authMiddleware');
-const { createEdgeSecretMiddleware } = require('../dashboardBridge');
+const authMiddleware = require('../security/authMiddleware');
+const { createEdgeSecretMiddleware } = require('../security/dashboardBridge');
 const {
     parseTrustProxy,
     createCorsOptions,
@@ -14,7 +14,7 @@ const {
     createServerActionLimiter,
     jsonBodyErrorHandler,
     logDashboardAudit
-} = require('../httpSecurity');
+} = require('../security/httpSecurity');
 const { ClusterTopologyService } = require('./ClusterTopologyService');
 
 /**

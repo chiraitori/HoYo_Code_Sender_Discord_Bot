@@ -4,7 +4,7 @@ const {
   extractVersion,
   isSpecialProgramPost,
   parseStreamInfo,
-} = require('../utils/hoyolabPostTracker');
+} = require('../utils/games/hoyolabPostTracker');
 
 test('extractVersion reads a numeric version like "Version 2.5"', () => {
   assert.strictEqual(

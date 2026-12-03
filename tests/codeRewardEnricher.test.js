@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 
 // Mock the HoYoLAB API before loading the module under test.
-const hoyolabAPIPath = require.resolve('../utils/hoyolabAPI');
+const hoyolabAPIPath = require.resolve('../utils/games/hoyolabAPI');
 const fetchLivestreamCodes = async (game) => {
   // Return a minimal but realistic HoYoLAB module/bonus structure.
   return {
@@ -36,7 +36,7 @@ require.cache[hoyolabAPIPath] = {
   exports: { fetchLivestreamCodes },
 };
 
-const { enrichCodesWithHoyolabRewards, hasRewardText } = require('../utils/codeRewardEnricher');
+const { enrichCodesWithHoyolabRewards, hasRewardText } = require('../utils/games/codeRewardEnricher');
 
 test('hasRewardText is true for non-empty strings', () => {
   assert.strictEqual(hasRewardText('100 Primogems'), true);

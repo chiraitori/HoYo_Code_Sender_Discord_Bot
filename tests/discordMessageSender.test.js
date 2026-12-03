@@ -5,7 +5,7 @@ const {
   createMessageNonce,
   sendChannelMessage,
   editChannelMessage
-} = require('../utils/discordMessageSender');
+} = require('../utils/discord/discordMessageSender');
 
 function createClient({ localChannel, shardChannel, shardCount = 1 }) {
   const restCalls = [];

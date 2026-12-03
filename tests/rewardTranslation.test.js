@@ -4,11 +4,11 @@ const {
   formatRewardItems,
   parseRewardItems,
   translateRewardItem
-} = require('../utils/dictionary');
+} = require('../utils/games/dictionary');
 const {
   clearRewardTranslationCache,
   translateRewardWithAi
-} = require('../utils/aiRewardTranslator');
+} = require('../utils/games/aiRewardTranslator');
 
 test('semicolon rewards keep the compact Discord style', () => {
   const items = parseRewardItems(

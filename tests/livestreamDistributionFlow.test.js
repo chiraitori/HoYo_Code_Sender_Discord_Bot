@@ -43,10 +43,10 @@ stub('../models/Code', {
   }
 });
 stub('../models/Language', { findOne: async () => ({ language: 'en' }) });
-stub('../utils/configuredRoles', { reconcileConfiguredRoles: async () => {} });
+stub('../utils/guild/configuredRoles', { reconcileConfiguredRoles: async () => {} });
 const axios = require('axios');
 axios.get = async () => ({ data: { data: { list: [] } } });
-const { distributeIfReady, summarizeIfReady } = require('../utils/livestreamDistribution');
+const { distributeIfReady, summarizeIfReady } = require('../utils/livestream/livestreamDistribution');
 
 test('Genshin and HSR wait for all 3 livestream codes and still distribute all 3 even when already stored in the Code pool', async () => {
   tracking = {

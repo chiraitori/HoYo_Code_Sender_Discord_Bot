@@ -4,7 +4,7 @@ const { SlashCommandBuilder } = require('discord.js');
 const { BaseCommand } = require('../utils/commands/BaseCommand');
 const { GuildConfigStore } = require('../utils/commands/GuildConfigStore');
 const Language = require('../models/Language');
-const languageManager = require('../utils/language');
+const languageManager = require('../utils/games/language');
 
 class SetLangCommand extends BaseCommand {
     constructor({ configStore = new GuildConfigStore({ LanguageModel: Language, languageManager }) } = {}) {

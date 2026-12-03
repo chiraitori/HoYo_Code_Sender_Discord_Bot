@@ -4,7 +4,7 @@ const {
   getIconHash,
   getItemName,
   parseIconBonuses,
-} = require('../utils/rewardIconParser');
+} = require('../utils/games/rewardIconParser');
 
 test('getIconHash extracts a 32-char hex hash from a URL', () => {
   const url = 'https://example.com/150a941de99e21fc96dce97cde2dae22_.png';

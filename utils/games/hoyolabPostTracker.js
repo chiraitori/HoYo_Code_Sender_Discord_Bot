@@ -1,10 +1,10 @@
 const axios = require('axios');
-const LivestreamTracking = require('../models/LivestreamTracking');
-const { sendAnnouncement, wasAnnouncementSentForBot } = require('./livestreamAnnouncement');
+const LivestreamTracking = require('../../models/LivestreamTracking');
+const { sendAnnouncement, wasAnnouncementSentForBot } = require('../livestream/livestreamAnnouncement');
 const {
     fetchYoutubeLivestreams,
     getOfficialChannelLinks
-} = require('./youtubeLivestreamTracker');
+} = require('../livestream/youtubeLivestreamTracker');
 
 /**
  * Hoyolab Post Tracker

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { getSummarySignature, isReadyForLivestreamSummary } = require('../utils/livestreamSummaryState');
+const { getSummarySignature, isReadyForLivestreamSummary } = require('../utils/livestream/livestreamSummaryState');
 
 const now = Math.floor(Date.now() / 1000);
 const code = value => ({ code: value, expireAt: now + 3600 });
@@ -52,7 +52,7 @@ stub('../models/Config', { find: () => ({ sort: () => ({ lean: async () => confi
 stub('../models/Settings', { find: () => ({ sort: () => ({ lean: async () => settings }) }) });
 stub('../models/LivestreamTracking', { updateOne: async (query, update) => { writes.push(update); } });
 stub('../models/Language', { findOne: async () => ({ language: 'en' }) });
-const { summarizeIfReady } = require('../utils/livestreamDistribution');
+const { summarizeIfReady } = require('../utils/livestream/livestreamDistribution');
 
 test.beforeEach(() => {
   configs = [{ guildId: 'guild-a', channel: 'channel-a', forumThreads: { hsr: 'thread-a' } }];

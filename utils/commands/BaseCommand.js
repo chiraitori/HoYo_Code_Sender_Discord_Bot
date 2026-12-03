@@ -1,9 +1,9 @@
 'use strict';
 
 const { ChannelType, MessageFlags, PermissionFlagsBits } = require('discord.js');
-const defaultLanguageManager = require('../language');
-const { hasAdminPermission } = require('../permissions');
-const { handleDMRestriction } = require('../dmHandler');
+const defaultLanguageManager = require('../games/language');
+const { hasAdminPermission } = require('../discord/permissions');
+const { handleDMRestriction } = require('../discord/dmHandler');
 
 const THREAD_CHANNEL_TYPES = new Set([
     ChannelType.PublicThread,

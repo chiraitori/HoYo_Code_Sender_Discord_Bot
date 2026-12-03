@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { translateReward } = require('../utils/dictionary');
+const { translateReward } = require('../utils/games/dictionary');
 
 test('translateReward translates common Genshin rewards in English', () => {
   assert.strictEqual(translateReward('100 primogems', 'en'), 'Primogems ×100');

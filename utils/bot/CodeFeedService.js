@@ -2,8 +2,8 @@
 
 const crypto = require('crypto');
 const axios = require('axios');
-const { defaultGameCatalog } = require('../games');
-const { getHoyolabExchangeCodes, mergeExchangeCodes } = require('../hoyolabExchangeCodes');
+const { defaultGameCatalog } = require('../games/games');
+const { getHoyolabExchangeCodes, mergeExchangeCodes } = require('../games/hoyolabExchangeCodes');
 
 const DEFAULT_CACHE_DURATION_MS = 2 * 60 * 1000;
 

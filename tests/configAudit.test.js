@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { getGuildConfigurationGaps } = require('../utils/configAudit');
+const { getGuildConfigurationGaps } = require('../utils/guild/configAudit');
 
 test('finds connected guilds whose Config was deleted', () => {
   const audit = getGuildConfigurationGaps(

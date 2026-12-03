@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { calculateReshardTarget } = require('../utils/resharding');
+const { calculateReshardTarget } = require('../utils/bot/resharding');
 
 test('keeps the current shard count when usage is below threshold', () => {
   assert.strictEqual(calculateReshardTarget({

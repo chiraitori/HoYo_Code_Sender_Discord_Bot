@@ -1,9 +1,9 @@
 // utils/topggWebhook.js
 const { Webhook } = require('@top-gg/sdk');
 const { EmbedBuilder } = require('discord.js');
-const languageManager = require('./language');
+const languageManager = require('../games/language');
 const rateLimit = require('express-rate-limit');
-const Config = require('../models/Config');
+const Config = require('../../models/Config');
 const { timingSafeEqualString } = require('./dashboardBridge');
 
 const DISCORD_SNOWFLAKE_REGEX = /^\d{17,20}$/;

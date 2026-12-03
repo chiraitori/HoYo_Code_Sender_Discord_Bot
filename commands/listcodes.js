@@ -11,9 +11,9 @@ const {
 } = require('discord.js');
 const axios = require('axios');
 const { BaseCommand } = require('../utils/commands/BaseCommand');
-const { enrichCodesWithHoyolabRewards } = require('../utils/codeRewardEnricher');
-const { getHoyolabExchangeCodes, mergeExchangeCodes } = require('../utils/hoyolabExchangeCodes');
-const { defaultGameCatalog } = require('../utils/games');
+const { enrichCodesWithHoyolabRewards } = require('../utils/games/codeRewardEnricher');
+const { getHoyolabExchangeCodes, mergeExchangeCodes } = require('../utils/games/hoyolabExchangeCodes');
+const { defaultGameCatalog } = require('../utils/games/games');
 
 const PAGE_CHAR_LIMIT = 4000;
 const COLLECTOR_TIMEOUT_MS = 300_000;

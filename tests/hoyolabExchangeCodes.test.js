@@ -6,7 +6,7 @@ const {
   getHoyolabExchangeCodes,
   clearHoyolabExchangeCodeCache,
   mergeExchangeCodes,
-} = require('../utils/hoyolabExchangeCodes');
+} = require('../utils/games/hoyolabExchangeCodes');
 
 const hoyolabResponse = {
   data: {

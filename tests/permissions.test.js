@@ -4,8 +4,8 @@ const assert = require('node:assert');
 // Set the owner id before requiring the module.
 const OWNER_ID = '999000999';
 process.env.OWNER_ID = OWNER_ID;
-delete require.cache[require.resolve('../utils/permissions')];
-const { isOwner, hasAdminPermission } = require('../utils/permissions');
+delete require.cache[require.resolve('../utils/discord/permissions')];
+const { isOwner, hasAdminPermission } = require('../utils/discord/permissions');
 
 test('isOwner returns true only for the configured OWNER_ID', () => {
   assert.strictEqual(isOwner(OWNER_ID), true);

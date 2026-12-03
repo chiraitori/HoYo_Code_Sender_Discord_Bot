@@ -8,8 +8,8 @@ const {
     WebRedemptionStrategy,
     InGameRedemptionStrategy,
     defaultGameCatalog
-} = require('../utils/games');
-const { ShardSupervisor } = require('../utils/ShardSupervisor');
+} = require('../utils/games/games');
+const { ShardSupervisor } = require('../utils/bot/ShardSupervisor');
 const { CodeFeedService } = require('../utils/bot/CodeFeedService');
 const { GuildConfigurationService } = require('../utils/bot/GuildConfigurationService');
 const { BaseCommand } = require('../utils/commands/BaseCommand');

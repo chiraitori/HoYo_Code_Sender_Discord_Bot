@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-const { getDiscordIdentityError } = require('../utils/discordIdentity');
+const { getDiscordIdentityError } = require('../utils/discord/discordIdentity');
 
 test('accepts a client ID that matches the logged-in bot', () => {
   assert.strictEqual(

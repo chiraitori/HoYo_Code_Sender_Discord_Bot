@@ -1,10 +1,10 @@
 'use strict';
 
 const { EmbedBuilder } = require('discord.js');
-const { removeOtherGuildRecords } = require('../guildRecords');
-const defaultLanguageManager = require('../language');
-const { defaultMessageDispatcher } = require('../discordMessageSender');
-const { defaultGameCatalog } = require('../games');
+const { removeOtherGuildRecords } = require('../guild/guildRecords');
+const defaultLanguageManager = require('../games/language');
+const { defaultMessageDispatcher } = require('../discord/discordMessageSender');
+const { defaultGameCatalog } = require('../games/games');
 const {
     getValidatedLanguage,
     getValidatedConfigPatch,
@@ -12,7 +12,7 @@ const {
     getValidatedSettingsPatch,
     getValidatedTestPayload,
     getValidatedPostCodePayload
-} = require('../dashboardInput');
+} = require('../security/dashboardInput');
 
 /**
  * Manages guild Config/Settings/Language CRUD, validation, diagnostics, and manual delivery.

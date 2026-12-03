@@ -1,7 +1,7 @@
 'use strict';
 
 require('dotenv').config();
-const { DiscordBotRuntime } = require('./bot/DiscordBotRuntime');
+const { DiscordBotRuntime } = require('./DiscordBotRuntime');
 
 const modalResolvers = [
     {

@@ -1,9 +1,9 @@
 'use strict';
 
 const { EmbedBuilder } = require('discord.js');
-const { defaultGameCatalog } = require('../games');
-const { GAME_EMOJIS } = require('../gameEmojis');
-const defaultLanguageManager = require('../language');
+const { defaultGameCatalog } = require('../games/games');
+const { GAME_EMOJIS } = require('../games/gameEmojis');
+const defaultLanguageManager = require('../games/language');
 
 const DISCORD_EMBED_DESCRIPTION_LIMIT = 4096;
 

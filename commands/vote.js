@@ -3,7 +3,7 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { Api } = require('@top-gg/sdk');
 const { BaseCommand } = require('../utils/commands/BaseCommand');
-const { trackVoteCommand } = require('../utils/topggWebhook');
+const { trackVoteCommand } = require('../utils/security/topggWebhook');
 
 function createTopggApi(token = process.env.TOPGG_TOKEN) {
     if (token) {

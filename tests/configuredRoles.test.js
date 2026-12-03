@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const {
   normalizeRoleName,
   findMatchingGameRole
-} = require('../utils/configuredRoles');
+} = require('../utils/guild/configuredRoles');
 
 test('normalizes role names for conservative matching', () => {
   assert.strictEqual(normalizeRoleName(' ZZZ Codes '), 'zzzcodes');

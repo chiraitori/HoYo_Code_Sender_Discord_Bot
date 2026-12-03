@@ -1,7 +1,7 @@
 'use strict';
 
 const { Routes } = require('discord.js');
-const { broadcastEvalWhenReady } = require('../clusterGuilds');
+const { broadcastEvalWhenReady } = require('./clusterGuilds');
 
 const DISCORD_SNOWFLAKE_REGEX = /^\d{17,20}$/;
 

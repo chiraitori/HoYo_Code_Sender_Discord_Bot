@@ -1,10 +1,10 @@
-const Config = require('../models/Config');
-const Settings = require('../models/Settings');
-const YearMessage = require('../models/YearMessage');
-const Language = require('../models/Language');
+const Config = require('../../models/Config');
+const Settings = require('../../models/Settings');
+const YearMessage = require('../../models/YearMessage');
+const Language = require('../../models/Language');
 const { EmbedBuilder } = require('discord.js');
-const { sendChannelMessage } = require('./discordMessageSender');
-const { getKnownGuildIds } = require('./clusterGuilds');
+const { sendChannelMessage } = require('../discord/discordMessageSender');
+const { getKnownGuildIds } = require('../bot/clusterGuilds');
 const { getLatestGuildRecords } = require('./guildRecords');
 
 const YEAR_MESSAGE_BATCH_SIZE = 25;
