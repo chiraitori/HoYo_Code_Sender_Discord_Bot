@@ -164,12 +164,16 @@ function createInMemoryTrackingModel() {
 }
 
 test('runWithConcurrency streams continuously without batch barriers and preserves result order', async () => {
+    let releaseSlow;
+    const slowGate = new Promise(resolve => {
+        releaseSlow = resolve;
+    });
     const items = [
-        { id: 'slow', delayMs: 60 },
-        { id: 'fast-1', delayMs: 5 },
-        { id: 'fast-2', delayMs: 5 },
-        { id: 'fail', delayMs: 5, fail: true },
-        { id: 'fast-3', delayMs: 5 }
+        { id: 'slow', waitGate: slowGate },
+        { id: 'fast-1' },
+        { id: 'fast-2' },
+        { id: 'fail', fail: true },
+        { id: 'fast-3', releasesSlow: true }
     ];
     let inFlight = 0;
     let maxInFlight = 0;
@@ -179,12 +183,19 @@ test('runWithConcurrency streams continuously without batch barriers and preserv
         inFlight += 1;
         maxInFlight = Math.max(maxInFlight, inFlight);
         try {
-            await new Promise(resolve => setTimeout(resolve, item.delayMs));
+            if (item.waitGate) {
+                await item.waitGate;
+            } else {
+                await Promise.resolve();
+            }
             if (item.fail) {
                 finishedOrder.push(item.id);
                 throw new Error('boom');
             }
             finishedOrder.push(item.id);
+            if (item.releasesSlow) {
+                releaseSlow();
+            }
             return item.id;
         } finally {
             inFlight -= 1;
