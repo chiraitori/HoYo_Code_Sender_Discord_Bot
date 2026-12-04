@@ -1,10 +1,26 @@
 const axios = require('axios');
 const LivestreamTracking = require('../../models/LivestreamTracking');
 const { sendAnnouncement, wasAnnouncementSentForBot } = require('../livestream/livestreamAnnouncement');
+const { getDistributionWindowSeconds } = require('../livestream/livestreamWindow');
 const {
     fetchYoutubeLivestreams,
     getOfficialChannelLinks
 } = require('../livestream/youtubeLivestreamTracker');
+
+const MONTH_INDEX = Object.freeze({
+    jan: 0, january: 0,
+    feb: 1, february: 1,
+    mar: 2, march: 2,
+    apr: 3, april: 3,
+    may: 4,
+    jun: 5, june: 5,
+    jul: 6, july: 6,
+    aug: 7, august: 7,
+    sep: 8, sept: 8, september: 8,
+    oct: 9, october: 9,
+    nov: 10, november: 10,
+    dec: 11, december: 11
+});
 
 /**
  * Hoyolab Post Tracker
@@ -189,13 +205,17 @@ async function checkAccount(game, accountId, client) {
             streamInfo.youtubeStatus = primaryStream.status || 'unknown';
             streamInfo.source = streamInfo.source === 'youtube' ? 'youtube' : 'hoyolab+youtube';
 
-            if (primaryStream.scheduledStartTime || primaryStream.actualStartTime) {
+            if (primaryStream.scheduledStartTime || primaryStream.actualStartTime || (streamInfo.streamTimeEstimated && primaryStream.publishedAt)) {
                 const exactTime = Math.floor(new Date(
-                    primaryStream.scheduledStartTime || primaryStream.actualStartTime
+                    primaryStream.scheduledStartTime
+                    || primaryStream.actualStartTime
+                    || primaryStream.publishedAt
                 ).getTime() / 1000);
                 if (Number.isFinite(exactTime)) {
                     streamInfo.streamTime = exactTime;
-                    streamInfo.streamTimeEstimated = false;
+                    if (primaryStream.scheduledStartTime || primaryStream.actualStartTime) {
+                        streamInfo.streamTimeEstimated = false;
+                    }
                 }
             }
         }
@@ -318,6 +338,47 @@ function extractVersion(subject = '') {
     return japaneseMatch ? japaneseMatch[1] : null;
 }
 
+function toUtcTimestampSeconds(year, monthIndex, day, rawHour, minute, meridiem, utcHourStr, utcMinuteStr) {
+    let hour = Number(rawHour);
+    if (meridiem) {
+        const mer = meridiem.toUpperCase();
+        if (mer === 'AM' && hour === 12) hour = 0;
+        else if (mer === 'PM' && hour < 12) hour += 12;
+    }
+    const utc = Date.UTC(Number(year), Number(monthIndex), Number(day), hour, Number(minute));
+    if (!Number.isFinite(utc)) return null;
+
+    const utcHours = Number.parseInt(utcHourStr, 10);
+    const utcMinutes = Number.parseInt(utcMinuteStr || '0', 10);
+    const sign = utcHours < 0 || String(utcHourStr).startsWith('-') ? -1 : 1;
+    const totalOffsetMs = sign * (Math.abs(utcHours) * 60 + utcMinutes) * 60 * 1000;
+    return Math.floor((utc - totalOffsetMs) / 1000);
+}
+
+function parseStreamTimestamp(contentText = '') {
+    const cleanText = String(contentText || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    const numericMatch = cleanText.match(
+        /(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+at|\s*,)?\s+(\d{1,2}):(\d{2})(?:\s*(AM|PM))?\s*\(?\s*UTC\s*([-+]?\d{1,2})(?::(\d{2}))?\s*\)?/i
+    );
+    if (numericMatch) {
+        const [, month, day, year, hour, minute, meridiem, utcHour, utcMinute] = numericMatch;
+        return toUtcTimestampSeconds(year, Number(month) - 1, day, hour, minute, meridiem, utcHour, utcMinute);
+    }
+
+    const monthNameMatch = cleanText.match(
+        /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?:\s+at|\s*,)?\s+(\d{1,2}):(\d{2})(?:\s*(AM|PM))?\s*\(?\s*UTC\s*([-+]?\d{1,2})(?::(\d{2}))?\s*\)?/i
+    );
+    if (monthNameMatch) {
+        const [, monthName, day, year, hour, minute, meridiem, utcHour, utcMinute] = monthNameMatch;
+        const monthIndex = MONTH_INDEX[monthName.toLowerCase()];
+        if (monthIndex !== undefined) {
+            return toUtcTimestampSeconds(year, monthIndex, day, hour, minute, meridiem, utcHour, utcMinute);
+        }
+    }
+
+    return null;
+}
+
 /**
  * Parse stream information from post
  */
@@ -330,22 +391,11 @@ function parseStreamInfo(post, game) {
         // ZZZ/HSR format: Version 2.5 "Subtitle" or just Version 2.5
         const version = extractVersion(post.subject);
 
-        // Extract timestamp from desc field
-        // Genshin format: "01/02/2026 at 00:00 (UTC-5)"
+        // Extract timestamp from desc or HTML content
+        // Supports "12/04/2026 at 07:00 AM (UTC-5)", "01/02/2026 at 00:00 (UTC-5)", etc.
         const contentText = post.desc || post.content || '';
-        const timestampMatch = contentText.match(/(\d{1,2}\/\d{1,2}\/\d{4})\s+at\s+(\d{1,2}:\d{2})\s+\(UTC([-+]?\d+)\)/);
-
-        let streamTime = null;
-        if (timestampMatch) {
-            const [, date, time, utcOffset] = timestampMatch;
-            const [month, day, year] = date.split('/');
-            const [hour, minute] = time.split(':');
-
-            // Create date in UTC then adjust for offset
-            const utc = Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute));
-            const offset = parseInt(utcOffset, 10) * 60 * 60 * 1000;
-            streamTime = Math.floor((utc - offset) / 1000); // Unix timestamp
-        }
+        let streamTime = parseStreamTimestamp(contentText);
+        const hasExplicitSchedule = streamTime !== null;
 
         // Countdown posts are commonly published shortly before the stream.
         const countdownMatch = post.subject.match(
@@ -388,7 +438,7 @@ function parseStreamInfo(post, game) {
             game,
             version,
             streamTime,
-            streamTimeEstimated: !timestampMatch && !countdownMatch,
+            streamTimeEstimated: !hasExplicitSchedule && !countdownMatch,
             bannerUrl,
             postId: post.post_id,
             source: 'hoyolab'
@@ -430,20 +480,39 @@ async function updateTracking(streamInfo, client) {
         const finalStreamTimeEstimated = shouldPreserveExistingTime
             ? false
             : streamTimeEstimated;
+        const currentTime = Math.floor(Date.now() / 1000);
+        const windowSeconds = getDistributionWindowSeconds();
+        const shouldReopenPrematureClosure = Boolean(
+            existing
+            && existing.distributed === true
+            && (existing.codes?.length || 0) === 0
+            && (existing.streamTimeEstimated === true || Number(existing.streamTime || 0) < currentTime - windowSeconds)
+            && finalStreamTime >= currentTime - windowSeconds
+        );
+
+        const setFields = {
+            streamTime: finalStreamTime,
+            streamTimeEstimated: finalStreamTimeEstimated,
+            source,
+            ...(postId ? { postId } : {}),
+            ...(bannerUrl ? { bannerUrl } : {}),
+            ...(youtubeVideoId ? { youtubeVideoId } : {}),
+            ...(youtubeUrl ? { youtubeUrl } : {}),
+            youtubeStatus,
+            youtubeStreams
+        };
+        if (shouldReopenPrematureClosure) {
+            setFields.distributed = false;
+            setFields.distributedBots = [];
+            console.log(
+                `[Post Tracker] Reopening prematurely closed tracking for ${game} ${version} after recovering streamTime`
+            );
+        }
+
         const tracking = await LivestreamTracking.findOneAndUpdate(
             { game, version },
             {
-                $set: {
-                    streamTime: finalStreamTime,
-                    streamTimeEstimated: finalStreamTimeEstimated,
-                    source,
-                    ...(postId ? { postId } : {}),
-                    ...(bannerUrl ? { bannerUrl } : {}),
-                    ...(youtubeVideoId ? { youtubeVideoId } : {}),
-                    ...(youtubeUrl ? { youtubeUrl } : {}),
-                    youtubeStatus,
-                    youtubeStreams
-                },
+                $set: setFields,
                 $setOnInsert: {
                     found: false,
                     distributed: false,
@@ -458,7 +527,6 @@ async function updateTracking(streamInfo, client) {
         console.log(`   Stream time: ${new Date(finalStreamTime * 1000).toISOString()}`);
         console.log(`   Sources: ${source}`);
 
-        const currentTime = Math.floor(Date.now() / 1000);
         const shouldAnnounce = client
             && !wasAnnouncementSentForBot(tracking, client.user?.id)
             && finalStreamTime > currentTime + 5 * 60;
@@ -485,6 +553,7 @@ module.exports = {
     checkAllAccounts,
     isSpecialProgramPost,
     parseStreamInfo,
+    parseStreamTimestamp,
     extractVersion,
     updateTracking
 };

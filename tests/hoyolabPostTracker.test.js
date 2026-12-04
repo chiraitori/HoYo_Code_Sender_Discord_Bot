@@ -147,3 +147,26 @@ test('parseStreamInfo uses image_list when cover_list is absent', () => {
   const info = parseStreamInfo(post, 'genshin');
   assert.strictEqual(info.bannerUrl, 'https://x/image.png');
 });
+
+test('parseStreamInfo parses 12-hour AM/PM schedules like Genshin 7.3 Special Program', () => {
+  const post = {
+    post_id: '47629506',
+    subject: 'Genshin Impact Version 7.3 Special Program Preview',
+    desc: 'will premiere on the official Twitch and YouTube channels on 12/04/2026 at 07:00 AM (UTC-5).',
+    created_at: 1796184002,
+  };
+  const info = parseStreamInfo(post, 'genshin');
+  assert.strictEqual(info.version, '7.3');
+  assert.strictEqual(info.streamTimeEstimated, false);
+  // 12/04/2026 07:00 AM UTC-5 === 2026-12-04T12:00:00Z === 1796385600
+  assert.strictEqual(info.streamTime, 1796385600);
+
+  const pmPost = {
+    post_id: 'p8',
+    subject: 'Version 7.4 Special Program Preview',
+    desc: 'Streams December 4, 2026 at 7:00 PM (UTC+8).',
+  };
+  const pmInfo = parseStreamInfo(pmPost, 'genshin');
+  assert.strictEqual(pmInfo.streamTimeEstimated, false);
+  assert.strictEqual(pmInfo.streamTime, Math.floor(Date.UTC(2026, 11, 4, 11, 0) / 1000));
+});

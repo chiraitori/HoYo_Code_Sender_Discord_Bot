@@ -137,7 +137,12 @@ class LivestreamCheckerService {
 
         const currentTime = Math.floor(Date.now() / 1000);
         const maxSearchAge = getDistributionWindowSeconds();
-        if (isTrackingPastDistributionWindow(tracking, currentTime, maxSearchAge)) {
+        const pastDistributionWindow = isTrackingPastDistributionWindow(tracking, currentTime, maxSearchAge);
+        const canRescueEmptyTracking = pastDistributionWindow
+            && (tracking.codes?.length || 0) === 0
+            && Number(tracking.streamTime || 0) >= currentTime - 7 * 24 * 60 * 60;
+
+        if (pastDistributionWindow && !canRescueEmptyTracking) {
             const botId = client.user?.id;
             const alreadyClosed = Boolean(tracking.distributed)
                 && (!botId || tracking.distributedBots?.includes(botId));
@@ -162,7 +167,7 @@ class LivestreamCheckerService {
         console.log(`[Livestream Checker] ${game} - State: ${state} (${this.hoyolabApi.getStateName(state)})`);
 
         const withinSearchWindow = tracking.streamTime >= currentTime - maxSearchAge;
-        if ((state === 4 || state === 5 || state === 3) && withinSearchWindow) {
+        if (((state === 4 || state === 5 || state === 3) && withinSearchWindow) || canRescueEmptyTracking) {
             const response = await this.hoyolabApi.fetchLivestreamCodes(game);
             if (response) {
                 const codesFound = await this.hoyolabApi.parseAndSaveCodes(response, game, version);

@@ -32,6 +32,24 @@ test('commas inside quantities are not treated as reward separators', () => {
       { name: 'Polychrome', quantity: '300' }
     ]
   );
+  assert.deepStrictEqual(
+    parseRewardItems('30,000 Denny, 300 Polychrome, 3 Senior Investigator Log, 2 W-Engine Battery'),
+    [
+      { name: 'Denny', quantity: '30,000' },
+      { name: 'Polychrome', quantity: '300' },
+      { name: 'Senior Investigator Log', quantity: '3' },
+      { name: 'W-Engine Battery', quantity: '2' }
+    ]
+  );
+  assert.strictEqual(
+    formatRewardItems(
+      parseRewardItems('100 Primogems, 50,000 Mora').map(item => ({
+        ...item,
+        name: translateRewardItem(item.name, 'vi').text
+      }))
+    ),
+    'Nguyên Thạch ×100; Mora ×50,000'
+  );
 });
 
 test('plus-separated rewards are displayed as separate items', () => {

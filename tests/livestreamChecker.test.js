@@ -59,3 +59,21 @@ test('API failures still allow existing pending codes to be delivered', async ()
   await checkGame(client, 'nap');
   assert.deepEqual(calls, ['fetch', 'distribute', 'summary']);
 });
+
+test('rescues recently closed empty tracking when active HoYoLAB livestream codes arrive', async () => {
+  const nowSec = Math.floor(Date.now() / 1000);
+  row = {
+    game: 'genshin',
+    version: '7.3',
+    streamTime: nowSec - 2 * 24 * 60 * 60,
+    streamTimeEstimated: true,
+    codes: [],
+    distributed: true,
+    distributedBots: ['bot-a'],
+    youtubeStatus: 'unknown'
+  };
+  state = 5;
+  apiResponse = { data: { modules: [] } };
+  await checkGame(client, 'genshin');
+  assert.deepEqual(calls, ['fetch', 'parse', 'distribute', 'summary']);
+});

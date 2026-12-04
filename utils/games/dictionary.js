@@ -183,7 +183,7 @@ function normalizeRewardName(value) {
 function splitRewardParts(reward) {
     return String(reward || '')
         .replace(/\r/g, '\n')
-        .split(/;|\n+|\s+\+\s+|,(?=\s*[^\d\s])/)
+        .split(/;|\n+|\s+\+\s+|,(?=\s+|[^\d\s])/)
         .map(part => part.trim())
         .filter(Boolean);
 }

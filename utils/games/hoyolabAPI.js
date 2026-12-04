@@ -189,6 +189,16 @@ async function parseAndSaveCodes(responseData, game, version) {
     }
 
     const existing = await LivestreamTracking.findOne({ game, version });
+    const nowSec = Math.floor(Date.now() / 1000);
+    const hasUnexpiredIncomingCodes = codes.some(
+        c => !c.expireAt || Number(c.expireAt) === 0 || Number(c.expireAt) > nowSec
+    );
+    const existingWasEmpty = (existing?.codes?.length || 0) === 0;
+    if (existingWasEmpty && isTrackingPastDistributionWindow(existing, nowSec) && !hasUnexpiredIncomingCodes) {
+        console.log(`[Hoyolab API] Ignoring stale expired codes for closed empty tracking ${game} v${version}`);
+        return false;
+    }
+
     // Keep codes already seen during this program even if the API stops listing them.
     const mergedCodes = new Map();
     for (const codeData of (existing?.codes || [])) {
@@ -245,6 +255,14 @@ async function parseAndSaveCodes(responseData, game, version) {
             found: allCodesFound
         }
     };
+    if (
+        hasUnexpiredIncomingCodes
+        && existingWasEmpty
+        && (existing?.streamTimeEstimated || isTrackingPastDistributionWindow(existing, nowSec))
+    ) {
+        update.$set.streamTime = nowSec;
+        update.$set.streamTimeEstimated = true;
+    }
     if (allCodesFound && (newlyDiscoveredCodes.length > 0 || !existing?.found)) {
         update.$set.distributed = false;
         update.$set.distributedBots = [];
