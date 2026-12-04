@@ -16,7 +16,7 @@ const translationCache = new Map();
 const MAX_TRANSLATION_CACHE_SIZE = 2000;
 const FAILED_TRANSLATION_TTL_MS = 5 * 60 * 1000;
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
-const DEFAULT_FALLBACK_GEMINI_MODEL = 'gemini-2.5-flash-lite';
+const DEFAULT_FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash';
 const RETRYABLE_GEMINI_STATUSES = new Set([429, 500, 502, 503, 504]);
 let warnedUnavailable = false;
 

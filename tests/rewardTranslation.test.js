@@ -159,7 +159,7 @@ test('retries with fallback Gemini model when primary model returns 503 high dem
     assert.strictEqual(result, 'Nhựa Dễ Vỡ ×2');
     assert.strictEqual(calledUrls.length, 2);
     assert.ok(calledUrls[0].includes('gemini-flash-lite-latest:generateContent'));
-    assert.ok(calledUrls[1].includes('gemini-2.5-flash-lite:generateContent'));
+    assert.ok(calledUrls[1].includes('gemini-3.5-flash:generateContent'));
   } finally {
     if (previousApiKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = previousApiKey;
