@@ -157,7 +157,7 @@ test('postcode command accepts Petit Planet aliases and renders in-game redeem g
     assert.ok(embedJson.title.includes('<:pp:1577218067455287440>'));
     assert.ok(embedJson.title.includes('Petit Planet'));
     assert.ok(embedJson.description.includes('**PTPL1204**'));
-    assert.ok(embedJson.description.includes('Settings'));
+    assert.ok(embedJson.description.includes('https://planet.hoyoverse.com/en-us/redeem?code=PTPL1204'));
     assert.equal(sentPayloads[0].content, '<@&423456789012345678>');
     assert.deepEqual(sentPayloads[0].allowedMentions, { roles: ['423456789012345678'] });
     assert.equal(replies.length, 1);

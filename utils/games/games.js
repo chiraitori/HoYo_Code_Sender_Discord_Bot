@@ -306,9 +306,9 @@ const defaultGameCatalog = new GameCatalog([
         hoyolabGameId: '10',
         hoyolabUid: '471710364',
         expectedLivestreamCodes: 1,
-        redeemUrl: 'https://planet.hoyoverse.com/',
-        portalUrl: 'https://planet.hoyoverse.com/',
-        hasWebRedeem: false,
+        redeemUrl: 'https://planet.hoyoverse.com/en-us/redeem',
+        portalUrl: 'https://planet.hoyoverse.com/en-us/redeem',
+        hasWebRedeem: true,
         defaultSeriaSlug: null,
         optInWhenFiltered: true,
         roleBaseNames: ['petitplanet', 'planet', 'ptpl', 'pp', 'hyg'],
@@ -319,8 +319,9 @@ const defaultGameCatalog = new GameCatalog([
             gameSlugVar: 'PETIT_PLANET_CODES_API_GAME',
             defaultSlug: 'hyg'
         },
-        redemptionStrategy: new InGameRedemptionStrategy({
-            portalUrl: 'https://planet.hoyoverse.com/',
+        redemptionStrategy: new WebRedemptionStrategy({
+            redeemUrl: 'https://planet.hoyoverse.com/en-us/redeem',
+            portalUrl: 'https://planet.hoyoverse.com/en-us/redeem',
             envOverrideKey: 'PETIT_PLANET_REDEEM_URL'
         })
     })

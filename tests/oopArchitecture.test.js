@@ -27,11 +27,18 @@ test('GameCatalog & GameProfile expose strategy-driven redeem behavior and field
 
     const planet = defaultGameCatalog.get('ptpl');
     assert.ok(planet instanceof GameProfile);
-    assert.ok(planet.redemptionStrategy instanceof InGameRedemptionStrategy);
+    assert.ok(planet.redemptionStrategy instanceof WebRedemptionStrategy);
     assert.equal(planet.dbKey, 'hyg');
     assert.equal(planet.shortKey, 'planet');
-    assert.equal(planet.getWebRedeemUrl(), null);
-    assert.equal(planet.formatRedeemAction('PLANETCODE', 'Redeem', 'Redeem in-game'), 'Redeem in-game');
+    assert.equal(planet.getWebRedeemUrl(), 'https://planet.hoyoverse.com/en-us/redeem');
+    assert.equal(
+        planet.formatRedeemAction('PLANETCODE', 'Redeem', 'Redeem in-game'),
+        '[Redeem](https://planet.hoyoverse.com/en-us/redeem?code=PLANETCODE)'
+    );
+
+    const inGameOnly = new InGameRedemptionStrategy({ portalUrl: 'https://example.com/' });
+    assert.equal(inGameOnly.getWebRedeemUrl(), null);
+    assert.equal(inGameOnly.formatAction('TEST', 'Redeem', 'Redeem in-game'), 'Redeem in-game');
 
     const custom = new GameCatalog([zzz, planet]);
     assert.deepEqual(custom.getRoleFieldMap(), { nap: 'zzzRole', hyg: 'planetRole' });

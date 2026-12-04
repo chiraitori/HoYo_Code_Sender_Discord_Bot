@@ -47,11 +47,11 @@ test('resolves temporary fork API overrides for Petit Planet and keeps default s
     );
 });
 
-test('formats in-game redeem guidance for Petit Planet by default and supports web redeem env override', () => {
-    assert.equal(getWebRedeemUrl('hyg', {}), null);
+test('formats official web redeem link for Petit Planet by default and supports env override', () => {
+    assert.equal(getWebRedeemUrl('hyg', {}), 'https://planet.hoyoverse.com/en-us/redeem');
     assert.equal(
         formatCodeRedeemAction('hyg', 'PTPL1204', 'Click to Redeem', 'In-game: Settings → Account → Redemption Code', {}),
-        'In-game: Settings → Account → Redemption Code'
+        '[Click to Redeem](https://planet.hoyoverse.com/en-us/redeem?code=PTPL1204)'
     );
     assert.equal(
         formatCodeRedeemAction(

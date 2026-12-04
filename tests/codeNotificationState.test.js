@@ -424,6 +424,6 @@ test('Petit Planet regular code delivery targets planetRole, planet thread, and 
   assert.ok(json.title.includes('<:pp:1577218067455287440>'));
   assert.ok(json.title.includes('Petit Planet'));
   assert.ok(json.description.includes('**PTPL1204**'));
-  assert.ok(json.description.includes('Đổi trong game'));
+  assert.ok(json.description.includes('https://planet.hoyoverse.com/en-us/redeem?code=PTPL1204'));
   assert.ok(json.description.includes('Còi Biển Kỳ Vật ×10'));
 });
