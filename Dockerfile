@@ -30,6 +30,7 @@ COPY --from=builder /app/models ./models
 COPY --from=builder /app/utils ./utils
 COPY --from=builder /app/lang ./lang
 COPY --from=builder /app/public ./public
+COPY --from=builder /app/scripts ./scripts
 COPY --from=builder /app/index.js ./
 
 # Set environment variables
