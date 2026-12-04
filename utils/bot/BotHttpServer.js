@@ -117,13 +117,13 @@ class BotHttpServer {
                 return res.status(503).json({
                     status: 'starting',
                     healthy: false,
-                    version: process.env.VERSION || null
+                    version: process.env.VERSION || require('../../package.json').version
                 });
             }
 
             return res.status(snapshot.healthy ? 200 : 503).json({
                 ...snapshot,
-                version: process.env.VERSION || null
+                version: process.env.VERSION || require('../../package.json').version
             });
         });
     }

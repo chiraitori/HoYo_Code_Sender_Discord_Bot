@@ -1,6 +1,6 @@
 {
   "name": "hoyoverse-code-bot",
-  "version": "1.0.0",
+  "version": "1.7.0",
   "description": "Discord bot for fetching and sending HoYoverse game redemption codes",
   "main": "index.js",
   "scripts": {

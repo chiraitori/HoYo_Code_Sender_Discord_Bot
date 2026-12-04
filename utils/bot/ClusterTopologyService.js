@@ -232,7 +232,7 @@ class ClusterTopologyService {
         return null;
     }
 
-    async buildAggregatedBotStats(version = process.env.VERSION || '1.0.0') {
+    async buildAggregatedBotStats(version = process.env.VERSION || require('../../package.json').version) {
         const { client } = this;
         const shardStats = await this.getClusterStats();
         const memoryUsage = shardStats.reduce((total, shard) => ({

@@ -32,7 +32,7 @@ class AboutCommand extends BaseCommand {
             .setTitle(title)
             .setDescription(description)
             .addFields(
-                { name: versionLbl, value: process.env.VERSION || 'Unknown' },
+                { name: versionLbl, value: process.env.VERSION || require('../package.json').version },
                 { name: sourceLbl, value: '[GitHub](https://github.com/chiraitori/HoYo_Code_Sender_Discord_Bot)' },
                 { name: supportLbl, value: '[Support Server](https://discord.gg/DtuKCEkXzY)' },
                 { name: inviteLbl, value: `[Invite](https://discord.com/oauth2/authorize?client_id=${clientId}&permissions=2416331856&scope=applications.commands%20bot)` },

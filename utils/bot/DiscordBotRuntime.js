@@ -182,7 +182,7 @@ class DiscordBotRuntime {
         try {
             this.client.user.setPresence({
                 activities: [{
-                    name: `for redemption codes | ${this.env.VERSION || '1.15.0'}`,
+                    name: `for redemption codes | ${this.env.VERSION || require('../../package.json').version}`,
                     type: ActivityType.Watching
                 }],
                 status: 'online'
