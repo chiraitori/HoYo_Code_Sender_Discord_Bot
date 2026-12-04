@@ -10,15 +10,16 @@ const {
     EmbedBuilder,
     MessageFlags
 } = require('discord.js');
-const { BaseCommand } = require('../utils/commands/BaseCommand');
+const { BaseCommand, ThreadValidator } = require('../utils/commands/BaseCommand');
 const { GuildConfigStore } = require('../utils/commands/GuildConfigStore');
 const Config = require('../models/Config');
+const Settings = require('../models/Settings');
 const { getRoleMention } = require('../utils/guild/roleMention');
 const { defaultGameCatalog } = require('../utils/games/games');
 
 class PostCodeCommand extends BaseCommand {
     constructor({
-        configStore = new GuildConfigStore({ ConfigModel: Config }),
+        configStore = new GuildConfigStore({ ConfigModel: Config, SettingsModel: Settings }),
         gameCatalog = defaultGameCatalog
     } = {}) {
         super({
@@ -49,7 +50,7 @@ class PostCodeCommand extends BaseCommand {
             .setTitle(modalTitle);
 
         const inputs = [
-            new TextInputBuilder().setCustomId('game').setLabel(labels[0]).setStyle(TextInputStyle.Short).setRequired(true),
+            new TextInputBuilder().setCustomId('game').setLabel(labels[0]).setStyle(TextInputStyle.Short).setPlaceholder('genshin, hsr, zzz, planet').setRequired(true),
             new TextInputBuilder().setCustomId('code1').setLabel(labels[1]).setStyle(TextInputStyle.Short).setRequired(true),
             new TextInputBuilder().setCustomId('code2').setLabel(labels[2]).setStyle(TextInputStyle.Short).setRequired(false),
             new TextInputBuilder().setCustomId('code3').setLabel(labels[3]).setStyle(TextInputStyle.Short).setRequired(false),
@@ -95,34 +96,72 @@ class PostCodeCommand extends BaseCommand {
             }
 
             const codes = [...new Set([code1, code2, code3].filter(Boolean))];
-            const config = await this.configStore.findLatestConfig(interaction.guild.id);
-            if (!config || !config.channel) {
+            const settingsModel = this.configStore?.Settings;
+            const canQuerySettings = typeof this.configStore?.findLatestSettings === 'function'
+                && (!settingsModel?.db || settingsModel.db.readyState !== 0);
+            const [config, settings] = await Promise.all([
+                this.configStore.findLatestConfig(interaction.guild.id),
+                canQuerySettings
+                    ? this.configStore.findLatestSettings(interaction.guild.id)
+                    : Promise.resolve(null)
+            ]);
+
+            const mainChannelId = typeof config?.channel === 'string' ? config.channel.trim() : '';
+            const threadId = typeof config?.forumThreads?.[profile.threadField] === 'string'
+                ? config.forumThreads[profile.threadField].trim()
+                : '';
+
+            if (!config || (!mainChannelId && !threadId)) {
                 return interaction.reply({
                     content: await ctx.t('errors.noConfig'),
                     flags: MessageFlags.Ephemeral
                 });
             }
 
-            const channel = interaction.guild.channels.cache.get(config.channel)
-                || await interaction.guild.channels.fetch(config.channel).catch(() => null);
-            if (!channel || typeof channel.send !== 'function') {
+            const sendToChannel = settings?.autoSendOptions?.channel !== false;
+            const sendToThreads = settings?.autoSendOptions?.threads !== false;
+            const candidateIds = [];
+            if (sendToChannel && mainChannelId) {
+                candidateIds.push(mainChannelId);
+            }
+            if (sendToThreads && threadId && !candidateIds.includes(threadId)) {
+                candidateIds.push(threadId);
+            }
+
+            if (candidateIds.length === 0) {
                 return interaction.reply({
-                    content: await ctx.t('errors.invalidChannel'),
+                    content: await ctx.t('errors.noConfig'),
                     flags: MessageFlags.Ephemeral
                 });
             }
 
             const botMember = interaction.guild.members.me
                 || await interaction.guild.members.fetchMe().catch(() => null);
-            const sendPerm = channel.isThread?.()
-                ? PermissionFlagsBits.SendMessagesInThreads
-                : PermissionFlagsBits.SendMessages;
-            const permissions = botMember ? channel.permissionsFor?.(botMember) : null;
-            if (permissions && !permissions.has([
-                PermissionFlagsBits.ViewChannel,
-                sendPerm,
-                PermissionFlagsBits.EmbedLinks
-            ])) {
+            const destinations = [];
+
+            for (const destId of candidateIds) {
+                const channel = interaction.guild.channels.cache.get(destId)
+                    || await interaction.guild.channels.fetch(destId).catch(() => null);
+                if (!channel || typeof channel.send !== 'function') {
+                    continue;
+                }
+
+                const sendPerm = (ThreadValidator.isThread(channel) || channel.isThread?.())
+                    ? PermissionFlagsBits.SendMessagesInThreads
+                    : PermissionFlagsBits.SendMessages;
+                const permissions = botMember ? channel.permissionsFor?.(botMember) : null;
+                if (permissions && !permissions.has([
+                    PermissionFlagsBits.ViewChannel,
+                    sendPerm,
+                    PermissionFlagsBits.EmbedLinks
+                ])) {
+                    continue;
+                }
+
+                destinations.push(channel);
+            }
+
+            if (destinations.length === 0) {
                 return interaction.reply({
                     content: await ctx.t('errors.invalidChannel'),
                     flags: MessageFlags.Ephemeral
@@ -152,11 +191,13 @@ class PostCodeCommand extends BaseCommand {
 
             const roleId = config[profile.roleField];
             const roleMention = getRoleMention(roleId);
-            await channel.send({
-                content: roleMention.content,
-                embeds: [embed],
-                allowedMentions: roleMention.allowedMentions
-            });
+            for (const dest of destinations) {
+                await dest.send({
+                    content: roleMention.content,
+                    embeds: [embed],
+                    allowedMentions: roleMention.allowedMentions
+                });
+            }
 
             await interaction.reply({
                 content: await ctx.t('commands.postcode.success'),

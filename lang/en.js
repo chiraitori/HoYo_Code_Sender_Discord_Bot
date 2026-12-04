@@ -182,7 +182,7 @@ module.exports = {
             tipsHeader: '💡 Notes',
             tipsList:
                 '• New codes are checked every 5 minutes and during Special Program livestreams.\n' +
-                '• Direct HoYoLAB redemption links pre-fill the code automatically (Petit Planet codes redeem in-game).\n' +
+                '• Direct official redemption links pre-fill the code automatically for Genshin Impact, Honkai: Star Rail, Zenless Zone Zero, and Petit Planet.\n' +
                 '• Run `/checkchannels` anytime to verify bot permissions.',
             footer: 'HoYo Code Sender',
             error: 'Could not load help information.'

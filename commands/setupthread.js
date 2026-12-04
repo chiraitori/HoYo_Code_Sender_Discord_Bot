@@ -23,36 +23,36 @@ class SetupThreadCommand extends BaseCommand {
                 .setDescription('Configure forum threads for each game to post codes')
                 .addChannelOption(option =>
                     option.setName('genshin_thread')
-                        .setDescription('Forum thread for Genshin Impact codes')
-                        .setRequired(true)
+                        .setDescription('Forum thread for Genshin Impact codes (optional)')
+                        .setRequired(false)
                         .addChannelTypes(ChannelType.PublicThread, ChannelType.PrivateThread))
                 .addChannelOption(option =>
                     option.setName('hsr_thread')
-                        .setDescription('Forum thread for Honkai: Star Rail codes')
-                        .setRequired(true)
+                        .setDescription('Forum thread for Honkai: Star Rail codes (optional)')
+                        .setRequired(false)
                         .addChannelTypes(ChannelType.PublicThread, ChannelType.PrivateThread))
                 .addChannelOption(option =>
                     option.setName('zzz_thread')
-                        .setDescription('Forum thread for Zenless Zone Zero codes')
-                        .setRequired(true)
+                        .setDescription('Forum thread for Zenless Zone Zero codes (optional)')
+                        .setRequired(false)
                         .addChannelTypes(ChannelType.PublicThread, ChannelType.PrivateThread))
-                .addRoleOption(option =>
-                    option.setName('genshin_role')
-                        .setDescription('Role to mention for Genshin Impact (optional, uses /setup role if not set)')
-                        .setRequired(false))
-                .addRoleOption(option =>
-                    option.setName('hsr_role')
-                        .setDescription('Role to mention for Honkai: Star Rail (optional, uses /setup role if not set)')
-                        .setRequired(false))
-                .addRoleOption(option =>
-                    option.setName('zzz_role')
-                        .setDescription('Role to mention for Zenless Zone Zero (optional, uses /setup role if not set)')
-                        .setRequired(false))
                 .addChannelOption(option =>
                     option.setName('planet_thread')
                         .setDescription('Forum thread for Petit Planet codes (optional)')
                         .setRequired(false)
                         .addChannelTypes(ChannelType.PublicThread, ChannelType.PrivateThread))
+                .addRoleOption(option =>
+                    option.setName('genshin_role')
+                        .setDescription('Role to mention for Genshin Impact (optional, uses /setup or /setupgame role if not set)')
+                        .setRequired(false))
+                .addRoleOption(option =>
+                    option.setName('hsr_role')
+                        .setDescription('Role to mention for Honkai: Star Rail (optional, uses /setup or /setupgame role if not set)')
+                        .setRequired(false))
+                .addRoleOption(option =>
+                    option.setName('zzz_role')
+                        .setDescription('Role to mention for Zenless Zone Zero (optional, uses /setup or /setupgame role if not set)')
+                        .setRequired(false))
                 .addRoleOption(option =>
                     option.setName('planet_role')
                         .setDescription('Role to mention for Petit Planet (optional, uses /setup or /setupgame role if not set)')
@@ -74,13 +74,23 @@ class SetupThreadCommand extends BaseCommand {
 
     async run(ctx) {
         const { interaction } = ctx;
-        const entries = this.gameCatalog.list()
-            .map(profile => ({
-                profile,
-                thread: interaction.options.getChannel(`${profile.threadField}_thread`),
-                role: interaction.options.getRole(`${profile.threadField}_role`)
-            }))
-            .filter(entry => Boolean(entry.thread));
+        const allOptions = this.gameCatalog.list().map(profile => ({
+            profile,
+            thread: interaction.options.getChannel(`${profile.threadField}_thread`),
+            role: interaction.options.getRole(`${profile.threadField}_role`)
+        }));
+        const entries = allOptions.filter(entry => Boolean(entry.thread));
+
+        if (entries.length === 0) {
+            const noThreadsEmbed = new EmbedBuilder()
+                .setColor('#FFAA00')
+                .setTitle('⚠️ No Forum Threads Selected')
+                .setDescription(
+                    'Please select at least one forum thread (`genshin_thread`, `hsr_thread`, `zzz_thread`, or `planet_thread`), or use `/setupgame` to configure a single game.'
+                )
+                .setTimestamp();
+            return interaction.editReply({ embeds: [noThreadsEmbed] });
+        }
 
         for (const { thread, profile } of entries) {
             if (!ThreadValidator.isThread(thread)) {
@@ -116,24 +126,20 @@ class SetupThreadCommand extends BaseCommand {
         }
 
         const updateData = {};
-        for (const { profile, thread, role } of entries) {
-            updateData[`forumThreads.${profile.threadField}`] = thread.id;
-            if (role) {
-                updateData[profile.roleField] = role.id;
-            }
-        }
-
-        const planetRoleOption = interaction.options.getRole('planet_role');
-        if (planetRoleOption) {
-            updateData.planetRole = planetRoleOption.id;
-        }
-
         const settingsUpdate = {
             autoSendEnabled: true,
             'autoSendOptions.threads': true
         };
-        if (interaction.options.getChannel('planet_thread') || planetRoleOption) {
-            settingsUpdate['favoriteGames.games.hyg'] = true;
+        for (const { profile, thread, role } of allOptions) {
+            if (thread) {
+                updateData[`forumThreads.${profile.threadField}`] = thread.id;
+            }
+            if (role) {
+                updateData[profile.roleField] = role.id;
+            }
+            if (profile.optInWhenFiltered && (thread || role)) {
+                settingsUpdate[`favoriteGames.games.${profile.dbKey}`] = true;
+            }
         }
 
         await Promise.all([

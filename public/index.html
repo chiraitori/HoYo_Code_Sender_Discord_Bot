@@ -546,7 +546,7 @@
             'genshin': 'https://genshin.hoyoverse.com/en/gift',
             'hsr': 'https://hsr.hoyoverse.com/gift',
             'zzz': 'https://zenless.hoyoverse.com/redemption',
-            'planet': 'https://planet.hoyoverse.com/'
+            'planet': 'https://planet.hoyoverse.com/en-us/redeem'
         };
 
         function loadBackgroundImage() {
@@ -651,20 +651,15 @@
                 copyBtn.addEventListener('click', () => copyToClipboard(codeStr, copyBtn));
 
                 const redeemLink = document.createElement('a');
-                const isInGameOnly = currentGame === 'planet';
-                redeemLink.href = isInGameOnly
-                    ? redeemUrls[currentGame]
-                    : `${redeemUrls[currentGame]}?code=${encodeURIComponent(codeStr)}`;
+                redeemLink.href = `${redeemUrls[currentGame]}?code=${encodeURIComponent(codeStr)}`;
                 redeemLink.target = '_blank';
                 redeemLink.rel = 'noopener noreferrer';
                 redeemLink.className = 'btn btn-outline-primary btn-sm';
-                redeemLink.title = isInGameOnly
-                    ? 'Redeem in-game: Settings → Account → Redemption Code'
-                    : 'Open redemption page';
+                redeemLink.title = 'Open redemption page';
                 const linkIcon = document.createElement('i');
                 linkIcon.className = 'fas fa-external-link-alt me-1';
                 redeemLink.appendChild(linkIcon);
-                redeemLink.appendChild(document.createTextNode(isInGameOnly ? 'In-game' : 'Redeem'));
+                redeemLink.appendChild(document.createTextNode('Redeem'));
 
                 actionsGroup.appendChild(copyBtn);
                 actionsGroup.appendChild(redeemLink);

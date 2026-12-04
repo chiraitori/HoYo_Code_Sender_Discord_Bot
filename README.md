@@ -1,6 +1,6 @@
 # HoYo Code Sender Discord Bot
 
-A Discord bot that automatically fetches and sends redemption codes for HoYoverse games like **Genshin Impact**, **Honkai: Star Rail**, and **Zenless Zone Zero**. This bot allows users to receive the latest game codes directly in their Discord servers. [Invite the bot here](https://discord.com/oauth2/authorize?client_id=1124167011585511516&permissions=2147765312&integration_type=0&scope=bot+applications.commands) | [Developer website](https://chiraitori.dev) | [Documentation](https://github.com/chiraitori/HoYo_Code_Sender_Discord_Bot/wiki) | [Support](#-support-the-project)
+A Discord bot that automatically fetches and sends redemption codes for HoYoverse games like **Genshin Impact**, **Honkai: Star Rail**, **Zenless Zone Zero**, and **Petit Planet**. This bot allows users to receive the latest game codes directly in their Discord servers. [Invite the bot here](https://discord.com/oauth2/authorize?client_id=1124167011585511516&permissions=2147765312&integration_type=0&scope=bot+applications.commands) | [Developer website](https://chiraitori.dev) | [Documentation](https://github.com/chiraitori/HoYo_Code_Sender_Discord_Bot/wiki) | [Support](#-support-the-project)
 
 > **Special Thanks**: This bot uses the [HoYo Codes API](https://github.com/seriaati/hoyo-codes) by [@seria](https://github.com/seriaati) for fetching game codes. Thank you for providing this amazing service! 🙏
 
@@ -17,7 +17,7 @@ A Discord bot that automatically fetches and sends redemption codes for HoYovers
 
 - **Web Dashboard**: Intuitive web interface for easy configuration and management.
 - **Automatic Code Detection**: Checks for new redemption codes every 5 minutes.
-- **Livestream Code Summary**: Sends each new HoYoLAB livestream code immediately, then updates the latest code message with the full set when all codes are available or the stream ends. ZZZ currently expects one livestream code; Genshin and HSR expect three. Summaries do not send a new message or ping roles again.
+- **Livestream Code Summary**: Sends each new HoYoLAB livestream code immediately, then updates the latest code message with the full set when all codes are available or the stream ends. ZZZ and Petit Planet currently expect one livestream code; Genshin and HSR expect three. Summaries do not send a new message or ping roles again.
 - **Forum Thread Support**: Configure dedicated permanent threads for each game in forum channels.
 - **Flexible Code Delivery**: Send codes to main channel, forum threads, or both.
 - **Manual Code Listing**: Use `/listcodes` command to view all active codes for a specific game.
@@ -33,8 +33,9 @@ A Discord bot that automatically fetches and sends redemption codes for HoYovers
 ## Commands
 
 **🏠 Server-Only Commands** (must be used in Discord servers, not DMs):
-- `/setup` - Configure notification channels and roles (**Admin only**).
-- `/setupthread` - Configure dedicated forum threads for each game with optional role overrides (**Admin only**).
+- `/setup` - Configure main notification channel and optional game ping roles (**Admin only**).
+- `/setupgame` - Configure a single game (including Petit Planet) with an optional role, forum thread, and filter state (**Admin only**).
+- `/setupthread` - Configure dedicated forum threads for any combination of games with optional role overrides (**Admin only**).
 - `/postcode` - Manually post redemption codes with custom messages (**Admin only**).
 - `/demoautosend` - Send demo codes to test the notification system (**Admin only**).
 - `/toggleautosend` - Enable or disable automatic code notifications (**Admin only**).
@@ -86,6 +87,8 @@ Create a .env file in the root directory and add the following:
    DISCORD_TOKEN=your_discord_bot_token
    MONGODB_URI=your_mongodb_connection_string
    LIVESTREAM_TRACKING_ENABLED=true
+   # Optional: override Petit Planet codes endpoint (defaults to HoYo Codes API hyg slug if unset)
+   PETIT_PLANET_CODES_API_URL=https://codes.chiraitori.dev/codes?game=hyg
    # Optional: improves YouTube live/upcoming status and exact schedule detection
    YOUTUBE_API_KEY=your_youtube_data_api_key
    # Optional: Gemini fallback for unknown Vietnamese/Japanese reward names
@@ -123,26 +126,34 @@ For production deployment, see the [Deployment Guide](DEPLOYMENT.md) for detaile
 
 **Options:**
 
-- `genshin_role` - Role to mention for Genshin Impact codes.
-- `hsr_role` - Role to mention for Honkai: Star Rail codes.
-- `zzz_role` - Role to mention for Zenless Zone Zero codes.
 - `channel` - Channel where the codes will be sent.
+- `auto_send` - Enable or disable automatic code sending.
+- `genshin_role` - Role to mention for Genshin Impact codes (optional).
+- `hsr_role` - Role to mention for Honkai: Star Rail codes (optional).
+- `zzz_role` - Role to mention for Zenless Zone Zero codes (optional).
+- `planet_role` - Role to mention for Petit Planet codes (optional).
+
+### Setup Game Command (Recommended Per-Game Setup)
+
+Use `/setupgame` to register or update a single game (Genshin Impact, Honkai: Star Rail, Zenless Zone Zero, or Petit Planet) with an optional role, optional dedicated forum thread, and enabled/disabled notification state.
 
 ### Setup Thread Command (Forum Threads)
 
-Use the `/setupthread` command to configure dedicated permanent forum threads for each game:
+Use the `/setupthread` command to configure dedicated permanent forum threads for any combination of supported games:
 
-**Required Options:**
+**Thread Options (Select at least one):**
 
 - `genshin_thread` - Forum thread for Genshin Impact codes (must be a permanent thread).
 - `hsr_thread` - Forum thread for Honkai: Star Rail codes (must be a permanent thread).
 - `zzz_thread` - Forum thread for Zenless Zone Zero codes (must be a permanent thread).
+- `planet_thread` - Forum thread for Petit Planet codes (must be a permanent thread).
 
 **Optional Options (Role Overrides):**
 
 - `genshin_role` - Override the role to mention for Genshin Impact (optional).
 - `hsr_role` - Override the role to mention for Honkai: Star Rail (optional).
 - `zzz_role` - Override the role to mention for Zenless Zone Zero (optional).
+- `planet_role` - Override the role to mention for Petit Planet (optional).
 
 **Features:**
 - Creates dedicated permanent threads for each game in a forum channel
@@ -176,7 +187,7 @@ Use the `/listcodes` command to view all active redemption codes:
 
 **Options:**
 
-- `game` - Select the game (`genshin`, `hsr`, or `zzz`).
+- `game` - Select the game (`genshin`, `hsr`, `zzz`, or `planet`).
 
 ### Posting Custom Codes
 
@@ -218,10 +229,11 @@ When a server-only command is used in DMs, the bot will respond with a clear exp
 
 ### API Integration
 
-Uses the [HoYo Codes API](https://github.com/seriaati/hoyo-codes) to fetch the latest redemption codes for:
+Uses the [HoYo Codes API](https://github.com/seriaati/hoyo-codes) (plus configurable `PETIT_PLANET_CODES_API_URL` / HoYoLAB endpoints) to fetch the latest redemption codes for:
 - **Genshin Impact**
 - **Honkai: Star Rail**
 - **Zenless Zone Zero**
+- **Petit Planet**
 
 ## Contributing
 Contributions are welcome! Please open an issue or submit a pull request.

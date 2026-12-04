@@ -109,7 +109,7 @@ function getUnknownItemText(lang = 'en') {
 /**
  * Parse icon bonuses to readable text
  * @param {Array} iconBonuses - Array of icon bonus objects
- * @param {string} game - Game identifier (genshin, hkrpg, nap)
+ * @param {string} game - Game identifier (genshin, hkrpg, nap, hyg)
  * @param {string} lang - Language code (en, vi, ja/jp)
  */
 function parseIconBonuses(iconBonuses, game = 'genshin', lang = 'en') {

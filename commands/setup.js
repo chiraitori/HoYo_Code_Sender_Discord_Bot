@@ -23,18 +23,6 @@ class SetupCommand extends BaseCommand {
             data: new SlashCommandBuilder()
                 .setName('setup')
                 .setDescription('Configure roles and channel for code notifications')
-                .addRoleOption(option =>
-                    option.setName('genshin_role')
-                        .setDescription('Role for Genshin Impact notifications')
-                        .setRequired(true))
-                .addRoleOption(option =>
-                    option.setName('hsr_role')
-                        .setDescription('Role for Honkai: Star Rail notifications')
-                        .setRequired(true))
-                .addRoleOption(option =>
-                    option.setName('zzz_role')
-                        .setDescription('Role for Zenless Zone Zero notifications')
-                        .setRequired(true))
                 .addChannelOption(option =>
                     option.setName('channel')
                         .setDescription('Channel for code notifications')
@@ -43,6 +31,18 @@ class SetupCommand extends BaseCommand {
                     option.setName('auto_send')
                         .setDescription('Enable automatic code sending')
                         .setRequired(true))
+                .addRoleOption(option =>
+                    option.setName('genshin_role')
+                        .setDescription('Role for Genshin Impact notifications (optional)')
+                        .setRequired(false))
+                .addRoleOption(option =>
+                    option.setName('hsr_role')
+                        .setDescription('Role for Honkai: Star Rail notifications (optional)')
+                        .setRequired(false))
+                .addRoleOption(option =>
+                    option.setName('zzz_role')
+                        .setDescription('Role for Zenless Zone Zero notifications (optional)')
+                        .setRequired(false))
                 .addRoleOption(option =>
                     option.setName('planet_role')
                         .setDescription('Role for Petit Planet notifications (optional)')
@@ -70,12 +70,12 @@ class SetupCommand extends BaseCommand {
 
     async run(ctx) {
         const { interaction } = ctx;
-        const genshinRole = interaction.options.getRole('genshin_role');
-        const hsrRole = interaction.options.getRole('hsr_role');
-        const zzzRole = interaction.options.getRole('zzz_role');
-        const planetRole = interaction.options.getRole('planet_role');
         const channel = interaction.options.getChannel('channel');
         const enableAutoSend = interaction.options.getBoolean('auto_send');
+        const roleSelections = this.gameCatalog.list().map(profile => ({
+            profile,
+            role: interaction.options.getRole(`${profile.threadField}_role`)
+        }));
 
         const validationResult = await this.channelValidator(
             ctx.client,
@@ -99,9 +99,6 @@ class SetupCommand extends BaseCommand {
         }
 
         const configUpdate = {
-            genshinRole: genshinRole.id,
-            hsrRole: hsrRole.id,
-            zzzRole: zzzRole.id,
             channel: channel.id,
             'notifications.channelMissing.notified': false,
             'notifications.channelMissing.lastNotified': null,
@@ -109,9 +106,6 @@ class SetupCommand extends BaseCommand {
             'notifications.permissionMissing.lastNotified': null,
             'notifications.permissionMissing.permission': null
         };
-        if (planetRole) {
-            configUpdate.planetRole = planetRole.id;
-        }
 
         const settingsUpdate = {
             autoSendEnabled: enableAutoSend,
@@ -119,13 +113,27 @@ class SetupCommand extends BaseCommand {
             'channelStatus.lastError': null,
             'channelStatus.lastChecked': new Date()
         };
-        if (planetRole) {
-            settingsUpdate['favoriteGames.games.hyg'] = true;
+
+        for (const { profile, role } of roleSelections) {
+            if (role) {
+                configUpdate[profile.roleField] = role.id;
+                if (profile.optInWhenFiltered) {
+                    settingsUpdate[`favoriteGames.games.${profile.dbKey}`] = true;
+                }
+            }
         }
 
         const [{ saved: savedConfig, removed: removedConfigs }, { removed: removedSettings }] = await Promise.all([
-            this.configStore.upsertConfig(ctx.guildId, configUpdate),
-            this.configStore.upsertSettings(ctx.guildId, settingsUpdate)
+            this.configStore.upsertConfig(
+                ctx.guildId,
+                { $set: configUpdate, $setOnInsert: { guildId: ctx.guildId } },
+                { setDefaultsOnInsert: true }
+            ),
+            this.configStore.upsertSettings(
+                ctx.guildId,
+                { $set: settingsUpdate, $setOnInsert: { guildId: ctx.guildId } },
+                { setDefaultsOnInsert: true }
+            )
         ]);
 
         if (removedConfigs || removedSettings) {
@@ -159,20 +167,13 @@ class SetupCommand extends BaseCommand {
             ...this.gameCatalog.list().map(p => ctx.t(`games.${p.dbKey}`).then(v => v || p.name))
         ]);
 
-        const roleOptionMap = {
-            genshin: genshinRole,
-            hkrpg: hsrRole,
-            nap: zzzRole,
-            hyg: planetRole || (savedConfig?.planetRole ? `<@&${savedConfig.planetRole}>` : null)
-        };
-
-        const roleLines = this.gameCatalog.list()
-            .map((profile, index) => {
-                const roleDisplay = roleOptionMap[profile.dbKey];
+        const roleLines = roleSelections
+            .map(({ profile, role }, index) => {
+                const roleDisplay = role || (savedConfig?.[profile.roleField] ? `<@&${savedConfig[profile.roleField]}>` : null);
                 return roleDisplay ? `${profile.emoji} ${localizedNames[index]}: ${roleDisplay}` : null;
             })
             .filter(Boolean)
-            .join('\n');
+            .join('\n') || '*(No ping roles selected — you can add roles anytime with `/setup` or `/setupgame`)*';
 
         const successEmbed = new EmbedBuilder()
             .setColor('#00FF00')

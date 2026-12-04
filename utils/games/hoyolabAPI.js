@@ -33,7 +33,7 @@ const STATE_NAMES = {
 
 /**
  * Get current state for a game
- * @param {string} game - Game identifier (genshin/hkrpg/nap)
+ * @param {string} game - Game identifier (genshin/hkrpg/nap/hyg)
  * @param {string} version - Game version
  * @returns {Promise<number>} State (0-5)
  */

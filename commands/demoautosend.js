@@ -67,30 +67,48 @@ class DemoAutoSendCommand extends BaseCommand {
 
     async run(ctx) {
         const { interaction } = ctx;
-        const config = await this.configStore.findLatestConfig(ctx.guildId);
-        if (!config || !config.channel) {
+        const [config, settings] = await Promise.all([
+            this.configStore.findLatestConfig(ctx.guildId),
+            this.configStore.findLatestSettings(ctx.guildId)
+        ]);
+        const mainChannelId = typeof config?.channel === 'string' ? config.channel.trim() : '';
+        const hasAnyThread = this.gameCatalog.list().some(
+            profile => typeof config?.forumThreads?.[profile.threadField] === 'string'
+                && config.forumThreads[profile.threadField].trim().length > 0
+        );
+
+        if (!config || (!mainChannelId && !hasAnyThread)) {
             const noConfigMessage = await ctx.t('commands.demoautosend.noConfig')
-                || 'Bot is not set up yet! Please use `/setup` first to configure a channel.';
+                || 'Bot is not set up yet! Please use `/setup` or `/setupgame` first to configure a channel or forum thread.';
             return interaction.editReply({ content: noConfigMessage });
         }
 
-        const validationResult = await this.channelValidator(ctx.client, ctx.guildId);
-        if (!validationResult.isValid) {
-            const channelErrorMsg = await ctx.t('commands.demoautosend.channelError')
-                || 'Cannot send messages to the configured channel:';
-            return interaction.editReply({ content: `${channelErrorMsg} ${validationResult.error}` });
-        }
-
-        const settings = await this.configStore.findLatestSettings(ctx.guildId);
         const sendToChannel = settings?.autoSendOptions?.channel !== false;
         const sendToThreads = settings?.autoSendOptions?.threads !== false;
-
         const selectedGame = interaction.options.getString('game');
         const profiles = selectedGame === 'all'
             ? this.gameCatalog.list()
             : [this.gameCatalog.get(selectedGame)].filter(Boolean);
 
-        const channel = validationResult.channel || ctx.client.channels.cache.get(config.channel);
+        const hasTargetedThread = profiles.some(
+            profile => typeof config?.forumThreads?.[profile.threadField] === 'string'
+                && config.forumThreads[profile.threadField].trim().length > 0
+        );
+
+        let channel = null;
+        if (sendToChannel && mainChannelId) {
+            const validationResult = await this.channelValidator(ctx.client, ctx.guildId);
+            if (!validationResult.isValid) {
+                if (!sendToThreads || !hasTargetedThread) {
+                    const channelErrorMsg = await ctx.t('commands.demoautosend.channelError')
+                        || 'Cannot send messages to the configured channel:';
+                    return interaction.editReply({ content: `${channelErrorMsg} ${validationResult.error}` });
+                }
+            } else {
+                channel = validationResult.channel || ctx.client.channels.cache.get(mainChannelId);
+            }
+        }
+
         const botMember = ctx.guild.members.me
             || await ctx.guild.members.fetchMe().catch(() => null);
 
@@ -146,10 +164,13 @@ class DemoAutoSendCommand extends BaseCommand {
                 }
             }
 
-            const threadId = config.forumThreads?.[profile.threadField];
-            if (sendToThreads && threadId && threadId !== config.channel) {
+            const threadId = typeof config.forumThreads?.[profile.threadField] === 'string'
+                ? config.forumThreads[profile.threadField].trim()
+                : '';
+            if (sendToThreads && threadId && (!sendToChannel || threadId !== mainChannelId)) {
                 try {
-                    const thread = await ctx.client.channels.fetch(threadId).catch(() => null);
+                    const thread = await ctx.client.channels?.fetch?.(threadId).catch(() => null)
+                        || await ctx.guild?.channels?.fetch?.(threadId).catch(() => null);
                     if (thread) {
                         const permissions = botMember ? thread.permissionsFor?.(botMember) : null;
                         if (permissions && permissions.has([
@@ -177,6 +198,12 @@ class DemoAutoSendCommand extends BaseCommand {
                     sentMessages.push(`${profile.name} (Thread): ❌ Error - ${error.message}`);
                 }
             }
+        }
+
+        if (sentMessages.length === 0) {
+            return interaction.editReply({
+                content: '⚠️ No active channel or forum thread destination is configured/enabled for the selected game. Run `/setup`, `/setupgame`, or `/autosendoptions` to enable one.'
+            });
         }
 
         const successMessage = await ctx.t('commands.demoautosend.success', { count: successCount })

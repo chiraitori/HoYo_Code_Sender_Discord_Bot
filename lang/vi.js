@@ -182,7 +182,7 @@ module.exports = {
             tipsHeader: '💡 Lưu ý',
             tipsList:
                 '• Bot tự động kiểm tra code mới mỗi 5 phút và theo dõi suốt thời gian livestream Special Program.\n' +
-                '• Liên kết đổi thưởng điền sẵn mã code trên trang HoYoLAB chính thức (riêng Petit Planet đổi trực tiếp trong game).\n' +
+                '• Liên kết đổi thưởng chính thức tự động điền sẵn mã code cho cả Genshin Impact, Honkai: Star Rail, Zenless Zone Zero và Petit Planet.\n' +
                 '• Nếu bot không gửi được tin, hãy dùng `/checkchannels` để kiểm tra quyền.',
             footer: 'HoYo Code Sender',
             error: 'Không thể tải nội dung hướng dẫn.'
