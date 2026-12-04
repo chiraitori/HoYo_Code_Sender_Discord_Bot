@@ -38,7 +38,17 @@ const STATE_NAMES = {
  * @returns {Promise<number>} State (0-5)
  */
 async function getState(game, version, botId = null) {
-    const tracking = await LivestreamTracking.findOne({ game, version });
+    const tracking = await LivestreamTracking.findOne(
+        { game, version },
+        {
+            disabled: 1,
+            streamTime: 1,
+            found: 1,
+            distributed: 1,
+            distributedBots: 1,
+            codes: 1
+        }
+    );
 
     if (!tracking) {
         return 1; // No Schedule
@@ -276,7 +286,7 @@ async function parseAndSaveCodes(responseData, game, version) {
     await LivestreamTracking.findOneAndUpdate(
         { game, version },
         update,
-        { upsert: true, new: true }
+        { upsert: true, new: true, projection: { _id: 1 } }
     );
 
     return allCodesFound;

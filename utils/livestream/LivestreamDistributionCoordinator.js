@@ -24,7 +24,11 @@ const {
     getCodeDeliveryProgress
 } = require('./livestreamDeliveryState');
 const { normalizeId } = require('./LivestreamTargetResolver');
+const { runWithConcurrency } = require('../delivery/concurrencyPool');
 
+const DEFAULT_DELIVERY_CONCURRENCY = 45;
+const DEFAULT_CLAIM_CHUNK_SIZE = 100;
+const SUMMARY_EDIT_CONCURRENCY = 25;
 const DEFINITE_UNSENT_DISCORD_CODES = new Set([10003, 10008, 50001, 50013, 50035, 50083]);
 
 function isDefiniteUnsentError(error) {
@@ -55,7 +59,8 @@ class LivestreamDistributionCoordinator {
         messageDispatcher = defaultMessageDispatcher,
         gameCatalog = defaultGameCatalog,
         fetchKnownGuildIds = getKnownGuildIds,
-        batchSize = 25
+        batchSize = DEFAULT_DELIVERY_CONCURRENCY,
+        claimChunkSize = DEFAULT_CLAIM_CHUNK_SIZE
     }) {
         this.ConfigModel = ConfigModel;
         this.SettingsModel = SettingsModel;
@@ -72,6 +77,7 @@ class LivestreamDistributionCoordinator {
         this.gameCatalog = gameCatalog;
         this.fetchKnownGuildIds = fetchKnownGuildIds;
         this.batchSize = batchSize;
+        this.claimChunkSize = claimChunkSize;
         this.activeDistributions = new Set();
     }
 
@@ -331,7 +337,7 @@ class LivestreamDistributionCoordinator {
                 await this.TrackingModel.findOneAndUpdate(
                     { game, version: trackingVersion },
                     { $set: { distributed: true }, $addToSet: { distributedBots: botId } },
-                    { upsert: false }
+                    { upsert: false, projection: { _id: 1 } }
                 );
                 return;
             }
@@ -342,7 +348,8 @@ class LivestreamDistributionCoordinator {
                 distributionData.bannerUrl = cachedEventsBanner;
                 await this.TrackingModel.findOneAndUpdate(
                     { game, version: trackingVersion },
-                    { $set: { bannerUrl: cachedEventsBanner } }
+                    { $set: { bannerUrl: cachedEventsBanner } },
+                    { projection: { _id: 1 } }
                 );
             }
 
@@ -367,17 +374,51 @@ class LivestreamDistributionCoordinator {
                 delivery.codeSignature = signature;
             }
 
-            const results = [];
-            for (let index = 0; index < pendingDeliveries.length; index += this.batchSize) {
-                const batchDeliveries = pendingDeliveries.slice(index, index + this.batchSize);
-                const batchResults = await Promise.allSettled(batchDeliveries.map(async delivery => {
-                    const deliveryCodeIds = delivery.codes
-                        .map(codeData => getCodeDeliveryId(delivery.target.id, codeData))
-                        .filter(Boolean);
-                    const claimKey = `${delivery.target.id}:${delivery.codeSignature}`;
-                    const claimed = await this.claimStore.claim(game, trackingVersion, claimKey, deliveryCodeIds);
-                    if (!claimed) return false;
+            if (typeof this.claimStore.purgeExpiredClaims === 'function') {
+                await this.claimStore.purgeExpiredClaims(game, trackingVersion);
+            }
 
+            const chunkSize = Math.max(1, Number(this.claimChunkSize) || DEFAULT_CLAIM_CHUNK_SIZE);
+            const results = [];
+            for (let index = 0; index < pendingDeliveries.length; index += chunkSize) {
+                const batchDeliveries = pendingDeliveries.slice(index, index + chunkSize);
+                const chunkEntries = batchDeliveries.map(delivery => ({
+                    delivery,
+                    deliveryCodeIds: delivery.codes
+                        .map(codeData => getCodeDeliveryId(delivery.target.id, codeData))
+                        .filter(Boolean),
+                    claimKey: `${delivery.target.id}:${delivery.codeSignature}`
+                }));
+
+                let claimedKeys;
+                if (typeof this.claimStore.claimBatch === 'function') {
+                    claimedKeys = await this.claimStore.claimBatch(
+                        game,
+                        trackingVersion,
+                        chunkEntries,
+                        undefined,
+                        new Date(),
+                        { skipExpiredPurge: true }
+                    );
+                } else {
+                    claimedKeys = new Set();
+                    for (const entry of chunkEntries) {
+                        const ok = await this.claimStore.claim(
+                            game,
+                            trackingVersion,
+                            entry.claimKey,
+                            entry.deliveryCodeIds
+                        );
+                        if (ok) claimedKeys.add(entry.claimKey);
+                    }
+                }
+
+                const chunkCompletions = [];
+                const chunkReleaseKeys = [];
+                const batchResults = await runWithConcurrency(chunkEntries, this.batchSize, async entry => {
+                    if (!claimedKeys.has(entry.claimKey)) return false;
+
+                    const { delivery, deliveryCodeIds, claimKey } = entry;
                     const channelId = delivery.target.id.split(':').at(-1);
                     const dedupeKey = `live:${game}:${trackingVersion}:${channelId}:${delivery.codeSignature}`;
                     try {
@@ -395,36 +436,59 @@ class LivestreamDistributionCoordinator {
                             }
                         );
                         if (!messageId) {
-                            await this.claimStore.release(game, trackingVersion, claimKey);
+                            chunkReleaseKeys.push(claimKey);
                             return false;
                         }
 
-                        try {
-                            await this.TrackingModel.updateOne(
-                                { game, version: trackingVersion },
-                                {
-                                    $set: {
-                                        [`codeMessages.${delivery.target.id}`]: {
-                                            channelId,
-                                            messageId,
-                                            summarySignature: getSummarySignature(delivery.codes)
-                                        }
-                                    }
-                                }
-                            );
-                        } catch (error) {
-                            console.error(`[Auto-Distribution] Could not record message ${messageId}:`, error.message);
-                        }
-
-                        await this.claimStore.complete(game, trackingVersion, claimKey, deliveryCodeIds);
+                        chunkCompletions.push({
+                            claimKey,
+                            codeDeliveryIds: deliveryCodeIds,
+                            targetId: delivery.target.id,
+                            codeMessage: {
+                                channelId,
+                                messageId,
+                                summarySignature: getSummarySignature(delivery.codes)
+                            }
+                        });
                         return true;
                     } catch (error) {
                         if (isDefiniteUnsentError(error)) {
-                            await this.claimStore.release(game, trackingVersion, claimKey);
+                            chunkReleaseKeys.push(claimKey);
                         }
                         throw error;
                     }
-                }));
+                });
+
+                if (chunkCompletions.length > 0) {
+                    if (typeof this.claimStore.completeBatch === 'function') {
+                        await this.claimStore.completeBatch(game, trackingVersion, chunkCompletions);
+                    } else {
+                        for (const item of chunkCompletions) {
+                            try {
+                                await this.TrackingModel.updateOne(
+                                    { game, version: trackingVersion },
+                                    { $set: { [`codeMessages.${item.targetId}`]: item.codeMessage } }
+                                );
+                            } catch (error) {
+                                console.error(
+                                    `[Auto-Distribution] Could not record message ${item.codeMessage?.messageId}:`,
+                                    error.message
+                                );
+                            }
+                            await this.claimStore.complete(game, trackingVersion, item.claimKey, item.codeDeliveryIds);
+                        }
+                    }
+                }
+
+                if (chunkReleaseKeys.length > 0) {
+                    if (typeof this.claimStore.releaseBatch === 'function') {
+                        await this.claimStore.releaseBatch(game, trackingVersion, chunkReleaseKeys);
+                    } else {
+                        for (const claimKey of chunkReleaseKeys) {
+                            await this.claimStore.release(game, trackingVersion, claimKey);
+                        }
+                    }
+                }
 
                 results.push(...batchResults);
                 await this.syncSharedCodeMarkers(game, batchDeliveries, batchResults);
@@ -457,7 +521,11 @@ class LivestreamDistributionCoordinator {
                 update.$addToSet = { ...(update.$addToSet || {}), distributedBots: botId };
             }
 
-            await this.TrackingModel.findOneAndUpdate({ game, version: trackingVersion }, update, { upsert: false });
+            await this.TrackingModel.findOneAndUpdate(
+                { game, version: trackingVersion },
+                update,
+                { upsert: false, projection: { _id: 1 } }
+            );
             console.log(
                 `[Auto-Distribution] Delivered ${successfulCodeTargetIds.length} new ${game} code-targets `
                 + `(${failCount} targets failed, ${progress.deliveredCodeTargetIds.size} total recorded)`
@@ -492,6 +560,7 @@ class LivestreamDistributionCoordinator {
         const delivered = new Set(tracking.distributedCodeTargets || []);
         const embeds = new Map();
 
+        const targetsToEdit = [];
         for (const target of targets) {
             const message = messages.get(target.id);
             if (
@@ -501,22 +570,26 @@ class LivestreamDistributionCoordinator {
             ) {
                 continue;
             }
+            const guildId = target.config.guildId;
+            const language = await this.languageManager.getGuildLanguage(guildId);
+            if (!embeds.has(language)) {
+                embeds.set(
+                    language,
+                    await this.embedBuilder.buildCodesEmbed(
+                        tracking.game,
+                        { ...tracking, codes },
+                        guildId,
+                        { fetchEventsBanner: async () => null }
+                    )
+                );
+            }
+            targetsToEdit.push({ target, message, embed: embeds.get(language) });
+        }
+
+        await runWithConcurrency(targetsToEdit, SUMMARY_EDIT_CONCURRENCY, async ({ target, message, embed }) => {
             try {
-                const guildId = target.config.guildId;
-                const language = await this.languageManager.getGuildLanguage(guildId);
-                if (!embeds.has(language)) {
-                    embeds.set(
-                        language,
-                        await this.embedBuilder.buildCodesEmbed(
-                            tracking.game,
-                            { ...tracking, codes },
-                            guildId,
-                            { fetchEventsBanner: async () => null }
-                        )
-                    );
-                }
                 await this.messageDispatcher.editChannelMessage(client, message.channelId, message.messageId, {
-                    embeds: [embeds.get(language)]
+                    embeds: [embed]
                 });
                 await this.TrackingModel.updateOne(
                     { game: tracking.game, version: tracking.version },
@@ -531,7 +604,7 @@ class LivestreamDistributionCoordinator {
                 }
                 console.error(`[Livestream Summary] Failed to update ${target.id}:`, error.message);
             }
-        }
+        });
     }
 }
 

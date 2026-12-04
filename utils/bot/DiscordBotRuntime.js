@@ -325,7 +325,7 @@ class DiscordBotRuntime {
         try {
             await this.mongo.connect(this.env.MONGODB_URI, {
                 compressors: ['zlib'],
-                maxPoolSize: 10
+                maxPoolSize: this.runsPrimaryServices ? 10 : 3
             });
             console.log('Connected to MongoDB');
             await this.client.login(this.env.DISCORD_TOKEN);
@@ -341,8 +341,8 @@ class DiscordBotRuntime {
 
         if (this.runsPrimaryServices) {
             this.httpServer.listen();
+            this.codeFeedService.startCleanup();
         }
-        this.codeFeedService.startCleanup();
 
         this.attachDiscordEvents();
         this.attachProcessSignals();

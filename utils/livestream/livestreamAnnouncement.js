@@ -6,6 +6,7 @@ const LivestreamTracking = require('../../models/LivestreamTracking');
 const { sendChannelMessage } = require('../discord/discordMessageSender');
 const languageManager = require('../games/language');
 const { getKnownGuildIds } = require('../bot/clusterGuilds');
+const { runWithConcurrency } = require('../delivery/concurrencyPool');
 const { shouldSendGameNotifications } = require('../guild/notificationPreferences');
 const { getLatestGuildRecords } = require('../guild/guildRecords');
 const { formatGameTitle } = require('../games/gameEmojis');
@@ -35,20 +36,16 @@ function isDefiniteUnsentError(error) {
     return status >= 400 && status < 500 && status !== 408 && status !== 429;
 }
 
-async function processInBatches(tasks, batchSize = 25) {
-    const results = [];
-    for (let index = 0; index < tasks.length; index += batchSize) {
-        results.push(...await Promise.allSettled(
-            tasks.slice(index, index + batchSize).map(task => task())
-        ));
-    }
-    return results;
+const ANNOUNCEMENT_CONCURRENCY = 45;
+const ANNOUNCEMENT_CLAIM_CHUNK_SIZE = 100;
+
+async function processInBatches(tasks, batchSize = ANNOUNCEMENT_CONCURRENCY) {
+    return runWithConcurrency(tasks, batchSize, task => task());
 }
 
-async function claimAnnouncementTarget(
+async function purgeExpiredAnnouncementClaims(
     game,
     version,
-    targetId,
     TrackingModel = LivestreamTracking,
     now = new Date()
 ) {
@@ -58,12 +55,35 @@ async function claimAnnouncementTarget(
         {
             $pull: {
                 announcementClaims: {
-                    targetId,
                     claimedAt: { $lte: expiredBefore }
                 }
             }
         }
     );
+}
+
+async function claimAnnouncementTarget(
+    game,
+    version,
+    targetId,
+    TrackingModel = LivestreamTracking,
+    now = new Date(),
+    { skipExpiredPurge = false } = {}
+) {
+    if (!skipExpiredPurge) {
+        const expiredBefore = new Date(now.getTime() - ANNOUNCEMENT_CLAIM_TTL_MS);
+        await TrackingModel.updateOne(
+            { game, version },
+            {
+                $pull: {
+                    announcementClaims: {
+                        targetId,
+                        claimedAt: { $lte: expiredBefore }
+                    }
+                }
+            }
+        );
+    }
 
     const tracking = await TrackingModel.findOneAndUpdate(
         {
@@ -80,10 +100,70 @@ async function claimAnnouncementTarget(
                 }
             }
         },
-        { new: true }
+        { new: true, projection: { _id: 1 } }
     );
 
     return Boolean(tracking);
+}
+
+async function claimAnnouncementBatch(
+    game,
+    version,
+    targetIds,
+    TrackingModel = LivestreamTracking,
+    now = new Date(),
+    { skipExpiredPurge = false } = {}
+) {
+    const uniqueTargetIds = [...new Set((targetIds || []).filter(Boolean))];
+    const claimed = new Set();
+    if (uniqueTargetIds.length === 0) {
+        return claimed;
+    }
+
+    if (!skipExpiredPurge) {
+        await purgeExpiredAnnouncementClaims(game, version, TrackingModel, now);
+    }
+
+    if (uniqueTargetIds.length > 1) {
+        const claimDocs = uniqueTargetIds.map(targetId => ({ targetId, claimedAt: now }));
+        const tracking = await TrackingModel.findOneAndUpdate(
+            {
+                game,
+                version,
+                announcementTargets: { $nin: uniqueTargetIds },
+                'announcementClaims.targetId': { $nin: uniqueTargetIds }
+            },
+            {
+                $push: {
+                    announcementClaims: { $each: claimDocs }
+                }
+            },
+            { new: true, projection: { _id: 1 } }
+        );
+
+        if (tracking) {
+            for (const targetId of uniqueTargetIds) {
+                claimed.add(targetId);
+            }
+            return claimed;
+        }
+    }
+
+    for (const targetId of uniqueTargetIds) {
+        const ok = await claimAnnouncementTarget(
+            game,
+            version,
+            targetId,
+            TrackingModel,
+            now,
+            { skipExpiredPurge: true }
+        );
+        if (ok) {
+            claimed.add(targetId);
+        }
+    }
+
+    return claimed;
 }
 
 async function releaseAnnouncementTarget(
@@ -98,6 +178,21 @@ async function releaseAnnouncementTarget(
     );
 }
 
+async function releaseAnnouncementBatch(
+    game,
+    version,
+    targetIds,
+    TrackingModel = LivestreamTracking
+) {
+    const uniqueTargetIds = [...new Set((targetIds || []).filter(Boolean))];
+    if (uniqueTargetIds.length === 0) return;
+
+    await TrackingModel.updateOne(
+        { game, version },
+        { $pull: { announcementClaims: { targetId: { $in: uniqueTargetIds } } } }
+    );
+}
+
 async function completeAnnouncementTarget(
     game,
     version,
@@ -109,6 +204,24 @@ async function completeAnnouncementTarget(
         {
             $addToSet: { announcementTargets: targetId },
             $pull: { announcementClaims: { targetId } }
+        }
+    );
+}
+
+async function completeAnnouncementBatch(
+    game,
+    version,
+    targetIds,
+    TrackingModel = LivestreamTracking
+) {
+    const uniqueTargetIds = [...new Set((targetIds || []).filter(Boolean))];
+    if (uniqueTargetIds.length === 0) return;
+
+    await TrackingModel.updateOne(
+        { game, version },
+        {
+            $addToSet: { announcementTargets: { $each: uniqueTargetIds } },
+            $pull: { announcementClaims: { targetId: { $in: uniqueTargetIds } } }
         }
     );
 }
@@ -202,18 +315,29 @@ async function sendAnnouncement(client, streamInfo) {
         }));
     }
 
-    const tasks = [];
+    await purgeExpiredAnnouncementClaims(game, version);
 
-    for (const target of pendingTargets) {
-        const guildLang = languageMap.get(target.config.guildId) || 'en';
-        const cachedPayload = payloadCache.get(guildLang) || payloadCache.get('en');
+    const results = [];
+    for (let index = 0; index < pendingTargets.length; index += ANNOUNCEMENT_CLAIM_CHUNK_SIZE) {
+        const chunkTargets = pendingTargets.slice(index, index + ANNOUNCEMENT_CLAIM_CHUNK_SIZE);
+        const claimedTargetIds = await claimAnnouncementBatch(
+            game,
+            version,
+            chunkTargets.map(target => target.id),
+            LivestreamTracking,
+            new Date(),
+            { skipExpiredPurge: true }
+        );
 
-        tasks.push(async () => {
-            const claimed = await claimAnnouncementTarget(game, version, target.id);
-            if (!claimed) {
+        const completedIds = [];
+        const releasedIds = [];
+        const chunkResults = await runWithConcurrency(chunkTargets, ANNOUNCEMENT_CONCURRENCY, async target => {
+            if (!claimedTargetIds.has(target.id)) {
                 return false;
             }
 
+            const guildLang = languageMap.get(target.config.guildId) || 'en';
+            const cachedPayload = payloadCache.get(guildLang) || payloadCache.get('en');
             try {
                 const sent = await sendAnnouncementToChannel(
                     client,
@@ -228,14 +352,14 @@ async function sendAnnouncement(client, streamInfo) {
                     cachedPayload
                 );
                 if (sent) {
-                    await completeAnnouncementTarget(game, version, target.id);
+                    completedIds.push(target.id);
                 } else {
-                    await releaseAnnouncementTarget(game, version, target.id);
+                    releasedIds.push(target.id);
                 }
                 return sent;
             } catch (error) {
                 if (isDefiniteUnsentError(error)) {
-                    await releaseAnnouncementTarget(game, version, target.id);
+                    releasedIds.push(target.id);
                 }
                 console.error(
                     `[Announcement] Error for guild ${target.config.guildId}:`,
@@ -244,14 +368,20 @@ async function sendAnnouncement(client, streamInfo) {
                 return false;
             }
         });
+
+        await completeAnnouncementBatch(game, version, completedIds);
+        await releaseAnnouncementBatch(game, version, releasedIds);
+        results.push(...chunkResults);
     }
 
-    const results = await processInBatches(tasks);
     const sentCount = results.filter(
         result => result.status === 'fulfilled' && result.value === true
     ).length;
 
-    const refreshedTracking = await LivestreamTracking.findOne({ game, version }).lean();
+    const refreshedTracking = await LivestreamTracking.findOne(
+        { game, version },
+        { announcementTargets: 1 }
+    ).lean();
     const finalDeliveredTargets = new Set(refreshedTracking?.announcementTargets || []);
     const complete = targets.length > 0
         && targets.every(target => finalDeliveredTargets.has(target.id));
@@ -485,7 +615,11 @@ module.exports = {
     sendAnnouncement,
     getAnnouncementTargets,
     wasAnnouncementSentForBot,
+    purgeExpiredAnnouncementClaims,
     claimAnnouncementTarget,
+    claimAnnouncementBatch,
     releaseAnnouncementTarget,
-    completeAnnouncementTarget
+    releaseAnnouncementBatch,
+    completeAnnouncementTarget,
+    completeAnnouncementBatch
 };

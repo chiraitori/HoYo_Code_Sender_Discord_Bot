@@ -68,9 +68,13 @@ async function broadcastEvalWhenReady(
 
             lastError = error;
             if (attempt === 1 || attempt % 10 === 0) {
+                const expected = Number(client.shard?.count);
+                const shardLabel = Number.isInteger(expected) && expected > 0
+                    ? `all ${expected} shard(s)`
+                    : 'all shards';
                 console.log(
-                    `[ShardManager] Waiting for all shards before cross-shard work `
-                    + `(${attempt}/${maxAttempts})...`
+                    `[ShardManager] Waiting for ${shardLabel} before cross-shard work `
+                    + `(${error.message}; attempt ${attempt}/${maxAttempts})...`
                 );
             }
             if (attempt < maxAttempts) {
@@ -139,9 +143,13 @@ async function waitForShardsReady(
 
             lastError = error;
             if (attempt === 1 || attempt % 10 === 0) {
+                const expected = Number(client.shard?.count);
+                const shardLabel = Number.isInteger(expected) && expected > 0
+                    ? `all ${expected} shard(s)`
+                    : 'all shards';
                 console.log(
-                    `[ShardManager] Waiting for all shards before cross-shard work `
-                    + `(${attempt}/${maxAttempts})...`
+                    `[ShardManager] Waiting for ${shardLabel} before cross-shard work `
+                    + `(${error.message}; attempt ${attempt}/${maxAttempts})...`
                 );
             }
             if (attempt < maxAttempts) {

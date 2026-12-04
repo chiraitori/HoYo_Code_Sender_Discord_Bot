@@ -9,8 +9,12 @@ const { getLatestGuildRecords, countDuplicateGuildRecords } = require('../guild/
 const { defaultMessageDispatcher } = require('../discord/discordMessageSender');
 const defaultLanguageManager = require('../games/language');
 const { defaultGameCatalog } = require('../games/games');
+const { runWithConcurrency } = require('./concurrencyPool');
 
-const DELIVERY_BATCH_SIZE = 40;
+const DELIVERY_BATCH_SIZE = 45;
+const CLAIM_CHUNK_SIZE = 100;
+const RELEASE_FLUSH_THRESHOLD = 50;
+const OWNER_ALERT_CONCURRENCY = 5;
 const DEFINITE_UNSENT_DISCORD_CODES = new Set([10003, 10008, 50001, 50013, 50035, 50083]);
 
 function isDefiniteUnsentError(error) {
@@ -39,7 +43,8 @@ class AutoCodeDispatcher {
         gameCatalog = defaultGameCatalog,
         reconcileRoles = reconcileConfiguredRoles,
         fetchKnownGuildIds = getKnownGuildIds,
-        batchSize = DELIVERY_BATCH_SIZE
+        batchSize = DELIVERY_BATCH_SIZE,
+        claimChunkSize = CLAIM_CHUNK_SIZE
     }) {
         this.ConfigModel = ConfigModel;
         this.SettingsModel = SettingsModel;
@@ -54,17 +59,12 @@ class AutoCodeDispatcher {
         this.reconcileRoles = reconcileRoles;
         this.fetchKnownGuildIds = fetchKnownGuildIds;
         this.batchSize = batchSize;
+        this.claimChunkSize = claimChunkSize;
         this.isRunning = false;
     }
 
     async processInBatches(tasks, batchSize = this.batchSize) {
-        const results = [];
-        for (let i = 0; i < tasks.length; i += batchSize) {
-            const batch = tasks.slice(i, i + batchSize);
-            const batchResults = await Promise.allSettled(batch.map(task => task.run()));
-            results.push(...batchResults);
-        }
-        return results;
+        return runWithConcurrency(tasks, batchSize, task => task.run());
     }
 
     async notifyGuildOwnerIssue(guild, config, issueType, permission = null) {
@@ -120,7 +120,7 @@ class AutoCodeDispatcher {
         }
     }
 
-    async sendTarget(client, target, game, codes, cachedEmbed) {
+    async sendTarget(client, target, game, codes, cachedEmbed, { onOwnerIssue = null } = {}) {
         const { guildId, channelId, type, roleId, config } = target;
         if (!guildId || !codes?.length) {
             console.log(`[sendNotif] Skip ${guildId}: missing guildId or codes`);
@@ -177,20 +177,253 @@ class AutoCodeDispatcher {
             if (error.code === 50001 || error.code === 50013) {
                 const guild = client.guilds.cache.get(guildId);
                 if (guild) {
-                    await this.notifyGuildOwnerIssue(guild, config, 'permissionMissing', 'SendMessages');
+                    if (onOwnerIssue) {
+                        onOwnerIssue(guild, config, 'permissionMissing', 'SendMessages');
+                    } else {
+                        await this.notifyGuildOwnerIssue(guild, config, 'permissionMissing', 'SendMessages');
+                    }
                 }
                 return { sent: false, definiteUnsent: true };
             }
             if (error.code === 10003) {
                 const guild = client.guilds.cache.get(guildId);
                 if (guild) {
-                    await this.notifyGuildOwnerIssue(guild, config, 'channelMissing');
+                    if (onOwnerIssue) {
+                        onOwnerIssue(guild, config, 'channelMissing', null);
+                    } else {
+                        await this.notifyGuildOwnerIssue(guild, config, 'channelMissing');
+                    }
                 }
                 return { sent: false, definiteUnsent: true };
             }
 
             return { sent: false, definiteUnsent: isDefiniteUnsentError(error) };
         }
+    }
+
+    getCodeSignature(codes) {
+        return (codes || [])
+            .map(code => String(code.code || '').trim().toUpperCase())
+            .sort()
+            .join(',');
+    }
+
+    async claimTaskChunk(chunk) {
+        if (!Array.isArray(chunk) || chunk.length === 0) {
+            return [];
+        }
+
+        if (typeof this.claimStore.claimBatch !== 'function') {
+            const claimedEntries = [];
+            for (const task of chunk) {
+                const claimedCodes = await this.claimStore.claim(
+                    task.game,
+                    task.codes,
+                    task.target.id,
+                    task.target.legacyId
+                );
+                if (claimedCodes.length > 0) {
+                    claimedEntries.push({ task, claimedCodes });
+                }
+            }
+            return claimedEntries;
+        }
+
+        const groups = new Map();
+        for (const task of chunk) {
+            const key = `${task.game}:${this.getCodeSignature(task.codes)}`;
+            if (!groups.has(key)) {
+                groups.set(key, { game: task.game, codes: task.codes, tasks: [] });
+            }
+            groups.get(key).tasks.push(task);
+        }
+
+        const claimedByTask = new Map();
+        for (const group of groups.values()) {
+            const batchMap = await this.claimStore.claimBatch(
+                group.game,
+                group.codes,
+                group.tasks.map(task => task.target)
+            );
+            for (const task of group.tasks) {
+                claimedByTask.set(task, batchMap.get(task.target.id) || []);
+            }
+        }
+
+        const claimedEntries = [];
+        for (const task of chunk) {
+            const claimedCodes = claimedByTask.get(task) || [];
+            if (claimedCodes.length > 0) {
+                claimedEntries.push({ task, claimedCodes });
+            }
+        }
+        return claimedEntries;
+    }
+
+    async flushReleases(releases) {
+        if (!Array.isArray(releases) || releases.length === 0) {
+            return;
+        }
+
+        if (typeof this.claimStore.releaseBatch !== 'function') {
+            for (const item of releases) {
+                await this.claimStore.release(item.game, item.codes, item.targetId);
+            }
+            return;
+        }
+
+        const groups = new Map();
+        for (const item of releases) {
+            const key = `${item.game}:${this.getCodeSignature(item.codes)}`;
+            if (!groups.has(key)) {
+                groups.set(key, { game: item.game, codes: item.codes, targetIds: [] });
+            }
+            groups.get(key).targetIds.push(item.targetId);
+        }
+
+        for (const group of groups.values()) {
+            await this.claimStore.releaseBatch(group.game, group.codes, group.targetIds);
+        }
+    }
+
+    async deliverQueuedTasks(client, writableTasks) {
+        if (!Array.isArray(writableTasks) || writableTasks.length === 0) {
+            return { successCount: 0 };
+        }
+
+        let sourceCursor = 0;
+        const readyBuffer = [];
+        let refillPromise = null;
+        const pendingReleases = [];
+        let releaseFlushPromise = null;
+        const deferredOwnerAlerts = new Map();
+        let successCount = 0;
+
+        const scheduleOwnerAlert = (guild, config, issueType, permission) => {
+            if (!guild?.id || deferredOwnerAlerts.has(guild.id)) return;
+            deferredOwnerAlerts.set(guild.id, () => this.notifyGuildOwnerIssue(guild, config, issueType, permission));
+        };
+
+        const maybeFlushReleases = () => {
+            if (releaseFlushPromise || pendingReleases.length < RELEASE_FLUSH_THRESHOLD) {
+                return;
+            }
+            const batch = pendingReleases.splice(0, pendingReleases.length);
+            releaseFlushPromise = this.flushReleases(batch)
+                .catch(error => {
+                    console.error('[Code Check] Failed to release unclaimed targets:', error.message || error);
+                })
+                .finally(() => {
+                    releaseFlushPromise = null;
+                });
+        };
+
+        const refillIfNeeded = () => {
+            if (refillPromise || sourceCursor >= writableTasks.length) {
+                return refillPromise;
+            }
+            const chunk = writableTasks.slice(sourceCursor, sourceCursor + this.claimChunkSize);
+            sourceCursor += chunk.length;
+            refillPromise = this.claimTaskChunk(chunk)
+                .then(claimedEntries => {
+                    readyBuffer.push(...claimedEntries);
+                })
+                .catch(error => {
+                    console.error('[Code Check] Failed to claim delivery chunk:', error.message || error);
+                })
+                .finally(() => {
+                    refillPromise = null;
+                });
+            return refillPromise;
+        };
+
+        const takeNextClaimed = async () => {
+            while (true) {
+                if (readyBuffer.length > 0) {
+                    const entry = readyBuffer.shift();
+                    if (readyBuffer.length < this.batchSize && sourceCursor < writableTasks.length) {
+                        void refillIfNeeded();
+                    }
+                    return entry;
+                }
+                if (refillPromise) {
+                    await refillPromise;
+                    continue;
+                }
+                if (sourceCursor < writableTasks.length) {
+                    await refillIfNeeded();
+                    continue;
+                }
+                return null;
+            }
+        };
+
+        const workerCount = Math.max(1, Math.min(Math.floor(Number(this.batchSize) || 1), writableTasks.length));
+        try {
+            await Promise.all(Array.from({ length: workerCount }, async () => {
+                while (true) {
+                    const entry = await takeNextClaimed();
+                    if (!entry) return;
+
+                    const { task, claimedCodes } = entry;
+                    try {
+                        const claimedEmbed = claimedCodes.length === task.codes.length
+                            ? task.cachedEmbed
+                            : await this.embedBuilder.buildForGameAndLang(
+                                task.game,
+                                task.guildLangCode,
+                                claimedCodes
+                            );
+                        const delivery = await this.sendTarget(
+                            client,
+                            task.target,
+                            task.game,
+                            claimedCodes,
+                            claimedEmbed,
+                            { onOwnerIssue: scheduleOwnerAlert }
+                        );
+                        if (delivery.sent) {
+                            successCount += 1;
+                        } else if (delivery.definiteUnsent) {
+                            pendingReleases.push({
+                                game: task.game,
+                                codes: claimedCodes,
+                                targetId: task.target.id
+                            });
+                            maybeFlushReleases();
+                        }
+                    } catch (error) {
+                        if (isDefiniteUnsentError(error)) {
+                            pendingReleases.push({
+                                game: task.game,
+                                codes: claimedCodes,
+                                targetId: task.target.id
+                            });
+                            maybeFlushReleases();
+                        }
+                        console.error(
+                            `[sendNotif] Unexpected error for ${task.target.guildId}/${task.target.channelId}:`,
+                            error.message || error
+                        );
+                    }
+                }
+            }));
+        } finally {
+            if (releaseFlushPromise) {
+                await releaseFlushPromise;
+            }
+            if (pendingReleases.length > 0) {
+                await this.flushReleases(pendingReleases.splice(0, pendingReleases.length)).catch(error => {
+                    console.error('[Code Check] Failed to release final unclaimed targets:', error.message || error);
+                });
+            }
+        }
+
+        if (deferredOwnerAlerts.size > 0) {
+            await runWithConcurrency([...deferredOwnerAlerts.values()], OWNER_ALERT_CONCURRENCY, alertFn => alertFn());
+        }
+
+        return { successCount };
     }
 
     buildRoleProjection() {
@@ -362,55 +595,18 @@ class AutoCodeDispatcher {
             const rawQueuedTasks = [...messageTasks.values()];
             const unwritableChannels = await this.targetResolver.findUnwritableCachedChannels(client, rawQueuedTasks);
 
-            const queuedTasks = rawQueuedTasks.map(task => ({
-                ...task,
-                run: async () => {
-                    const unwritableReason = unwritableChannels.get(task.target.channelId);
-                    if (unwritableReason) {
-                        console.warn(
-                            `[sendNotif] Skip ${task.target.guildId}/${task.target.channelId} `
-                            + `(${task.target.type}): ${unwritableReason}`
-                        );
-                        return false;
-                    }
-
-                    const claimedCodes = await this.claimStore.claim(
-                        task.game,
-                        task.codes,
-                        task.target.id,
-                        task.target.legacyId
+            const writableTasks = [];
+            for (const task of rawQueuedTasks) {
+                const unwritableReason = unwritableChannels.get(task.target.channelId);
+                if (unwritableReason) {
+                    console.warn(
+                        `[sendNotif] Skip ${task.target.guildId}/${task.target.channelId} `
+                        + `(${task.target.type}): ${unwritableReason}`
                     );
-                    if (claimedCodes.length === 0) {
-                        return false;
-                    }
-
-                    try {
-                        const claimedEmbed = claimedCodes.length === task.codes.length
-                            ? task.cachedEmbed
-                            : await this.embedBuilder.buildForGameAndLang(
-                                task.game,
-                                task.guildLangCode,
-                                claimedCodes
-                            );
-                        const delivery = await this.sendTarget(
-                            client,
-                            task.target,
-                            task.game,
-                            claimedCodes,
-                            claimedEmbed
-                        );
-                        if (!delivery.sent && delivery.definiteUnsent) {
-                            await this.claimStore.release(task.game, claimedCodes, task.target.id);
-                        }
-                        return delivery.sent;
-                    } catch (error) {
-                        if (isDefiniteUnsentError(error)) {
-                            await this.claimStore.release(task.game, claimedCodes, task.target.id);
-                        }
-                        throw error;
-                    }
+                    continue;
                 }
-            }));
+                writableTasks.push(task);
+            }
 
             const matchingConfiguredGuilds = configs.length - skippedNotInGuild;
             if (configs.length > 0 && matchingConfiguredGuilds === 0) {
@@ -421,22 +617,20 @@ class AutoCodeDispatcher {
                 );
             }
             console.log(
-                `Task summary: ${queuedTasks.length} to send, ${skippedNotInGuild} guilds not found, ${skippedAutoSendOff} auto-send disabled`
+                `Task summary: ${rawQueuedTasks.length} to send, ${skippedNotInGuild} guilds not found, ${skippedAutoSendOff} auto-send disabled`
             );
-            if (queuedTasks.length > 0) {
+            if (writableTasks.length > 0) {
                 console.log(
-                    `Sending notifications to ${queuedTasks.length} channel/thread target(s) in batches of ${this.batchSize}...`
+                    `Sending notifications to ${writableTasks.length} channel/thread target(s) `
+                    + `with concurrency ${this.batchSize} (claim chunks of ${this.claimChunkSize})...`
                 );
-                const results = await this.processInBatches(queuedTasks, this.batchSize);
-                const successCount = results.filter(
-                    result => result.status === 'fulfilled' && result.value === true
-                ).length;
-                console.log(`Code notifications delivered to ${successCount}/${queuedTasks.length} targets`);
+                const { successCount } = await this.deliverQueuedTasks(client, writableTasks);
+                console.log(`Code notifications delivered to ${successCount}/${rawQueuedTasks.length} targets`);
             }
 
             const elapsed = Date.now() - startTime;
             console.log(
-                `Code check process completed in ${elapsed}ms. Found ${insertedCodes.length} new codes, ${expiredCodes.length} expired codes, ${reactivatedCodes.length} reactivated codes. Queued ${queuedTasks.length} targets.`
+                `Code check process completed in ${elapsed}ms. Found ${insertedCodes.length} new codes, ${expiredCodes.length} expired codes, ${reactivatedCodes.length} reactivated codes. Queued ${rawQueuedTasks.length} targets.`
             );
         } catch (error) {
             console.error('Error in checkAndSendNewCodes:', error);
