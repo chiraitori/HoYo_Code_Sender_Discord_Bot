@@ -87,8 +87,6 @@ Create a .env file in the root directory and add the following:
    DISCORD_TOKEN=your_discord_bot_token
    MONGODB_URI=your_mongodb_connection_string
    LIVESTREAM_TRACKING_ENABLED=true
-   # Optional: override Petit Planet codes endpoint (defaults to HoYo Codes API hyg slug if unset)
-   PETIT_PLANET_CODES_API_URL=https://codes.chiraitori.dev/codes?game=hyg
    # Optional: improves YouTube live/upcoming status and exact schedule detection
    YOUTUBE_API_KEY=your_youtube_data_api_key
    # Optional: Gemini fallback for unknown Vietnamese/Japanese reward names
@@ -229,7 +227,7 @@ When a server-only command is used in DMs, the bot will respond with a clear exp
 
 ### API Integration
 
-Uses the [HoYo Codes API](https://github.com/seriaati/hoyo-codes) (plus configurable `PETIT_PLANET_CODES_API_URL` / HoYoLAB endpoints) to fetch the latest redemption codes for:
+Uses the [HoYo Codes API](https://github.com/seriaati/hoyo-codes) (plus official HoYoLAB endpoints) to fetch the latest redemption codes for:
 - **Genshin Impact**
 - **Honkai: Star Rail**
 - **Zenless Zone Zero**

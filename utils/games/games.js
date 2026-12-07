@@ -75,7 +75,6 @@ class GameProfile {
         this.optInWhenFiltered = Boolean(spec.optInWhenFiltered);
         this.roleBaseNames = Object.freeze([...(spec.roleBaseNames || [])]);
         this.aliases = Object.freeze([...(spec.aliases || [])]);
-        this.apiEnvConfig = spec.apiEnvConfig ? Object.freeze({ ...spec.apiEnvConfig }) : null;
         this.redemptionStrategy = spec.redemptionStrategy;
         Object.freeze(this);
     }
@@ -93,32 +92,6 @@ class GameProfile {
     }
 
     getCodesApiUrl(env = process.env) {
-        if (this.apiEnvConfig) {
-            const explicitUrl = String(env?.[this.apiEnvConfig.explicitUrlVar] || '').trim();
-            if (explicitUrl) {
-                return explicitUrl;
-            }
-
-            const slug = String(
-                env?.[this.apiEnvConfig.gameSlugVar] || this.apiEnvConfig.defaultSlug || this.dbKey
-            ).trim();
-            const customGameBase = trimTrailingSlash(env?.[this.apiEnvConfig.baseUrlVar]);
-            if (customGameBase) {
-                return `${customGameBase}/codes?game=${encodeURIComponent(slug)}`;
-            }
-
-            const customGlobalBase = trimTrailingSlash(env?.CODES_API_BASE_URL);
-            if (customGlobalBase && customGlobalBase !== DEFAULT_CODES_API_BASE) {
-                return `${customGlobalBase}/codes?game=${encodeURIComponent(slug)}`;
-            }
-
-            if (this.defaultSeriaSlug) {
-                return `${DEFAULT_CODES_API_BASE}/codes?game=${encodeURIComponent(this.defaultSeriaSlug)}`;
-            }
-
-            return null;
-        }
-
         const base = trimTrailingSlash(env?.CODES_API_BASE_URL) || DEFAULT_CODES_API_BASE;
         const slug = this.defaultSeriaSlug || this.dbKey;
         return `${base}/codes?game=${encodeURIComponent(slug)}`;
@@ -309,16 +282,10 @@ const defaultGameCatalog = new GameCatalog([
         redeemUrl: 'https://planet.hoyoverse.com/en-us/redeem',
         portalUrl: 'https://planet.hoyoverse.com/en-us/redeem',
         hasWebRedeem: true,
-        defaultSeriaSlug: null,
+        defaultSeriaSlug: 'hyg',
         optInWhenFiltered: true,
         roleBaseNames: ['petitplanet', 'planet', 'ptpl', 'pp', 'hyg'],
         aliases: ['planet', 'petitplanet', 'ptpl', 'pp', 'hyg'],
-        apiEnvConfig: {
-            explicitUrlVar: 'PETIT_PLANET_CODES_API_URL',
-            baseUrlVar: 'PETIT_PLANET_CODES_API_BASE',
-            gameSlugVar: 'PETIT_PLANET_CODES_API_GAME',
-            defaultSlug: 'hyg'
-        },
         redemptionStrategy: new WebRedemptionStrategy({
             redeemUrl: 'https://planet.hoyoverse.com/en-us/redeem',
             portalUrl: 'https://planet.hoyoverse.com/en-us/redeem',

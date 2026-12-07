@@ -22,21 +22,12 @@ test('normalizes Petit Planet aliases to hyg (DB) and planet (short)', () => {
     assert.equal(GAME_CONFIG.hyg.emoji, '<:pp:1577218067455287440>');
 });
 
-test('resolves temporary fork API overrides for Petit Planet and keeps default safe', () => {
+test('resolves official HoYo Codes API endpoints for all games including Petit Planet', () => {
     assert.equal(getCodesApiUrl('genshin', {}), 'https://hoyo-codes.seria.moe/codes?game=genshin');
-    assert.equal(getCodesApiUrl('hyg', {}), null);
+    assert.equal(getCodesApiUrl('hkrpg', {}), 'https://hoyo-codes.seria.moe/codes?game=hkrpg');
+    assert.equal(getCodesApiUrl('nap', {}), 'https://hoyo-codes.seria.moe/codes?game=nap');
+    assert.equal(getCodesApiUrl('hyg', {}), 'https://hoyo-codes.seria.moe/codes?game=hyg');
 
-    assert.equal(
-        getCodesApiUrl('hyg', { PETIT_PLANET_CODES_API_URL: 'https://fork.example.com/codes?game=hyg' }),
-        'https://fork.example.com/codes?game=hyg'
-    );
-    assert.equal(
-        getCodesApiUrl('hyg', {
-            PETIT_PLANET_CODES_API_BASE: 'https://fork.example.com/',
-            PETIT_PLANET_CODES_API_GAME: 'planet'
-        }),
-        'https://fork.example.com/codes?game=planet'
-    );
     assert.equal(
         getCodesApiUrl('hyg', { CODES_API_BASE_URL: 'https://fork.example.com/' }),
         'https://fork.example.com/codes?game=hyg'
