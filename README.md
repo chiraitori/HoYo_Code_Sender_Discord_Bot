@@ -237,7 +237,10 @@ Uses the [HoYo Codes API](https://github.com/seriaati/hoyo-codes) (plus official
 Contributions are welcome! Please open an issue or submit a pull request.
 
 ## License
-This project is licensed under the GPL V3 License - see the [LICENSE](LICENSE) file for details.
+
+[![License: GPLv3NC-1.0](https://img.shields.io/badge/License-GPLv3NC--1.0-red.svg)](https://github.com/chiraitori/gplv3nc/blob/main/LICENSE)
+
+This project is licensed under the [GPLv3 + NO CLAUDE License (`GPLv3NC-1.0`)](https://github.com/chiraitori/gplv3nc) — a source-available, modified copyleft license derived from GPLv3 that excludes Anthropic, PBC. See the [LICENSE](LICENSE) file for details.
 
 ## Security
 For information about reporting security vulnerabilities, please read our [Security Policy](SECURITY.md).
